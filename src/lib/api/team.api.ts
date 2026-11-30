@@ -99,7 +99,7 @@ export async function updateTeamMember(
   formData: FormData,
   _userRole?: AdminRole
 ): Promise<TeamMemberRecord> {
-  const response = await fetch(
+  const response = await authenticatedFetch(
     `${TEAM_ENDPOINT}/${encodeURIComponent(memberId)}`,
     {
       method: "PATCH",
@@ -118,7 +118,7 @@ export async function deleteTeamMember(
   memberId: string,
   _userRole?: AdminRole
 ): Promise<{ id: string }> {
-  const response = await fetch(
+  const response = await authenticatedFetch(
     `${TEAM_ENDPOINT}/${encodeURIComponent(memberId)}`,
     {
       method: "DELETE",

@@ -5,9 +5,15 @@ import type { AdminRole } from "@/components/admin/authenticationForm/types";
 import DeleteConfirmModal from "@/components/admin/dashboard/researchDomain/DeleteConfirmModal";
 import { useJournals } from "@/hooks/useJournals";
 import AddJournalPaperForm from "./AddJournalPaperForm";
+import BulkImportJournalPapers from "./BulkImportJournalPapers";
 import EditJournalPaperModal from "./EditJournalPaperModal";
+import { JOURNAL_PAPER_TABS } from "./journalPaper.data";
 import JournalPaperList from "./JournalPaperList";
-import type { JournalPaper, UpdateJournalPaperPayload } from "./types";
+import type {
+  JournalPaper,
+  JournalPaperTabId,
+  UpdateJournalPaperPayload,
+} from "./types";
 
 export interface JournalPaperViewProps {
   userRole?: AdminRole;
@@ -37,7 +43,7 @@ export default function JournalPaperView({
     goToPage,
   } = useJournals(userRole);
 
-  const [activeTab, setActiveTab] = useState<"list" | "add">("list");
+  const [activeTab, setActiveTab] = useState<JournalPaperTabId>("list");
   const [notification, setNotification] = useState<{
     type: "success" | "info" | "error";
     msg: string;
@@ -81,6 +87,10 @@ export default function JournalPaperView({
     }
   };
 
+  const visibleTabs = JOURNAL_PAPER_TABS.filter(
+    (tab) => !tab.roles || tab.roles.includes(userRole)
+  );
+
   return (
     <div className="space-y-6">
       {/* Top Header */}
@@ -95,29 +105,26 @@ export default function JournalPaperView({
 
       {/* Tabbed Section Switcher */}
       <div className="flex items-center gap-2 border-b border-zinc-200 dark:border-zinc-800">
-        <button
-          type="button"
-          onClick={() => setActiveTab("list")}
-          className={`px-4 py-2.5 text-xs font-semibold border-b-2 -mb-px transition-colors cursor-pointer ${
-            activeTab === "list"
-              ? "border-[#172554] text-[#172554] dark:border-blue-400 dark:text-blue-300"
-              : "border-transparent text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
-          }`}
-        >
-          Journal Paper List ({pagination.total})
-        </button>
+        {visibleTabs.map((tab) => {
+          const isActive = activeTab === tab.id;
+          const label =
+            tab.id === "list" ? `${tab.label} (${pagination.total})` : tab.label;
 
-        <button
-          type="button"
-          onClick={() => setActiveTab("add")}
-          className={`px-4 py-2.5 text-xs font-semibold border-b-2 -mb-px transition-colors cursor-pointer ${
-            activeTab === "add"
-              ? "border-[#172554] text-[#172554] dark:border-blue-400 dark:text-blue-300"
-              : "border-transparent text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
-          }`}
-        >
-          Add Paper
-        </button>
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`px-4 py-2.5 text-xs font-semibold border-b-2 -mb-px transition-colors cursor-pointer ${
+                isActive
+                  ? "border-[#172554] text-[#172554] dark:border-blue-400 dark:text-blue-300"
+                  : "border-transparent text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
+              }`}
+            >
+              {label}
+            </button>
+          );
+        })}
       </div>
 
       {/* Load Error Banner */}
@@ -183,6 +190,10 @@ export default function JournalPaperView({
             });
           }}
         />
+      )}
+
+      {activeTab === "bulk-import" && userRole === "SecurityAdmin" && (
+        <BulkImportJournalPapers onImportComplete={() => void refreshJournals()} />
       )}
 
       {/* Edit Journal Paper Modal */}

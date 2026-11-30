@@ -1,7 +1,15 @@
+import type { AdminRole } from "@/components/admin/authenticationForm/types";
+import type {
+  BulkImportRowStatus,
+  BulkImportStep,
+  ExcelColumnInfo,
+  SpreadsheetAttributeMeta,
+} from "@/components/admin/dashboard/shared/bulkImport/types";
+
 /**
  * Identifiers for tabs inside the Book dashboard view.
  */
-export type BookTabId = "list" | "add";
+export type BookTabId = "list" | "add" | "bulk-import";
 
 /**
  * Configuration item describing a single tab in the Book switcher.
@@ -9,6 +17,7 @@ export type BookTabId = "list" | "add";
 export interface BookTabItem {
   id: BookTabId;
   label: string;
+  roles?: AdminRole[];
 }
 
 /**
@@ -96,4 +105,64 @@ export interface EditBookModalProps {
 export interface AddBookFormProps {
   onSubmitBook?: (payload: CreateBookPayload) => Promise<BookRecord>;
   onSuccess?: (createdBook: BookRecord) => void;
+}
+
+export type BookBulkImportStep = BulkImportStep;
+
+export interface BookBulkImportParseResult {
+  uploadSessionId: string;
+  fileName: string;
+  sheetName: string;
+  headerRowNumber: number;
+  totalDetectedRows: number;
+  skippedEmptyRows: number;
+  columns: ExcelColumnInfo[];
+  bookAttributes: SpreadsheetAttributeMeta[];
+  suggestedMappings: Record<string, string>;
+  sampleRows: Array<{
+    rowNumber: number;
+    values: Record<string, string>;
+  }>;
+}
+
+export interface BookBulkImportValidationError {
+  rowNumber: number;
+  columnName: string;
+  bookAttribute: string;
+  invalidValue: string;
+  reason: string;
+}
+
+export interface BookBulkImportRowPreview {
+  rowNumber: number;
+  status: BulkImportRowStatus;
+  mappedValues: CreateBookPayload;
+  errors: BookBulkImportValidationError[];
+}
+
+export interface BookBulkImportValidationResult {
+  uploadSessionId: string;
+  totalDetectedRows: number;
+  skippedEmptyRows: number;
+  validCount: number;
+  rejectedCount: number;
+  duplicateCount: number;
+  validationErrors: BookBulkImportValidationError[];
+  rowsPreview: BookBulkImportRowPreview[];
+}
+
+export interface BookBulkImportExecutionResult {
+  uploadSessionId: string;
+  summaryMessage: string;
+  totalDetectedRows: number;
+  importedCount: number;
+  rejectedCount: number;
+  skippedEmptyRows: number;
+  duplicateCount: number;
+  validationErrors: BookBulkImportValidationError[];
+  rejectedRows: BookBulkImportRowPreview[];
+}
+
+export interface BulkImportBooksProps {
+  onImportComplete?: () => void;
 }

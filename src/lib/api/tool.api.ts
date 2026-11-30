@@ -134,7 +134,7 @@ export async function deleteToolCategory(
   categoryId: string,
   _userRole?: AdminRole
 ): Promise<{ id: string }> {
-  const response = await fetch(
+  const response = await authenticatedFetch(
     `${TOOL_TYPES_ENDPOINT}/${encodeURIComponent(categoryId)}`,
     {
       method: "DELETE",
@@ -192,7 +192,7 @@ export async function updateTool(
   formData: FormData,
   _userRole?: AdminRole
 ): Promise<ToolRecord> {
-  const response = await fetch(
+  const response = await authenticatedFetch(
     `${TOOLS_ENDPOINT}/${encodeURIComponent(toolId)}`,
     {
       method: "PATCH",
@@ -211,7 +211,7 @@ export async function deleteTool(
   toolId: string,
   _userRole?: AdminRole
 ): Promise<{ id: string }> {
-  const response = await fetch(
+  const response = await authenticatedFetch(
     `${TOOLS_ENDPOINT}/${encodeURIComponent(toolId)}`,
     {
       method: "DELETE",

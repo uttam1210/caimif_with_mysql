@@ -100,7 +100,7 @@ export async function updateTraining(
   formData: FormData,
   _userRole?: AdminRole
 ): Promise<TrainingRecord> {
-  const response = await fetch(
+  const response = await authenticatedFetch(
     `${TRAININGS_ENDPOINT}/${encodeURIComponent(String(trainingId))}`,
     {
       method: "PATCH",
@@ -119,7 +119,7 @@ export async function deleteTraining(
   trainingId: number,
   _userRole?: AdminRole
 ): Promise<{ id: number }> {
-  const response = await fetch(
+  const response = await authenticatedFetch(
     `${TRAININGS_ENDPOINT}/${encodeURIComponent(String(trainingId))}`,
     {
       method: "DELETE",

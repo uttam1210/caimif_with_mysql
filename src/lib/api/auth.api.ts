@@ -4,7 +4,13 @@ import type {
   CreateAdminUserPayload,
   UpdateAdminUserPayload,
 } from "@/components/admin/dashboard/users/types";
-import { authenticatedFetch, ensureCsrfToken } from "./authFetch";
+import {
+  authenticatedFetch,
+  ensureCsrfToken,
+  markSessionAuthenticated,
+  notifySessionEnded,
+  performSingleFlightRefresh,
+} from "./authFetch";
 
 interface ApiEnvelope<T> {
   success: boolean;
@@ -55,27 +61,17 @@ export async function loginAdmin(
     body: JSON.stringify(payload),
   });
 
-  return parseApiResponse<{ user: AdminUserRecord }>(response);
+  const data = await parseApiResponse<{ user: AdminUserRecord }>(response);
+  markSessionAuthenticated(Date.now());
+  return data;
 }
 
 /**
- * Attempts a silent refresh rotation using the HttpOnly `refresh_token` cookie.
+ * Attempts a single-flight + cross-tab locked refresh rotation using the HttpOnly `refresh_token` cookie.
+ * Prevents React StrictMode double-effects or concurrent calls from triggering token reuse revocation.
  */
-export async function refreshAuthSession(): Promise<{
-  user: AdminUserRecord;
-} | null> {
-  const csrfToken = await ensureCsrfToken();
-  const response = await fetch("/api/auth/refresh", {
-    method: "POST",
-    credentials: "same-origin",
-    headers: csrfToken ? { "x-csrf-token": csrfToken } : {},
-  });
-
-  if (!response.ok) {
-    return null;
-  }
-
-  return parseApiResponse<{ user: AdminUserRecord }>(response);
+export async function refreshAuthSession(): Promise<boolean> {
+  return performSingleFlightRefresh({ reuseRecentMs: 10_000 });
 }
 
 /**
@@ -94,12 +90,16 @@ export async function fetchCurrentUser(): Promise<{ user: AdminUserRecord }> {
  */
 export async function logoutCurrentSession(): Promise<{ loggedOut: boolean }> {
   const csrfToken = await ensureCsrfToken();
-  const response = await fetch("/api/auth/logout", {
-    method: "POST",
-    credentials: "same-origin",
-    headers: csrfToken ? { "x-csrf-token": csrfToken } : {},
-  });
-  return parseApiResponse<{ loggedOut: boolean }>(response);
+  try {
+    const response = await fetch("/api/auth/logout", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: csrfToken ? { "x-csrf-token": csrfToken } : {},
+    });
+    return parseApiResponse<{ loggedOut: boolean }>(response);
+  } finally {
+    notifySessionEnded();
+  }
 }
 
 /**
@@ -108,10 +108,14 @@ export async function logoutCurrentSession(): Promise<{ loggedOut: boolean }> {
 export async function logoutAllDeviceSessions(): Promise<{
   revokedCount: number;
 }> {
-  const response = await authenticatedFetch("/api/auth/logout-all", {
-    method: "POST",
-  });
-  return parseApiResponse<{ revokedCount: number }>(response);
+  try {
+    const response = await authenticatedFetch("/api/auth/logout-all", {
+      method: "POST",
+    });
+    return parseApiResponse<{ revokedCount: number }>(response);
+  } finally {
+    notifySessionEnded();
+  }
 }
 
 /**

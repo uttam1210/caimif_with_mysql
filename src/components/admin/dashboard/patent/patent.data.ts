@@ -13,6 +13,11 @@ export const PATENT_TABS: PatentTabItem[] = [
     id: "add",
     label: "Add Patent",
   },
+  {
+    id: "bulk-import",
+    label: "Bulk Import",
+    roles: ["SecurityAdmin"],
+  },
 ];
 
 /**

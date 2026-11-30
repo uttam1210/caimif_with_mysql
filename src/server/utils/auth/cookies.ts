@@ -8,6 +8,7 @@ import {
 export const ACCESS_TOKEN_COOKIE_NAME = "access_token";
 export const REFRESH_TOKEN_COOKIE_NAME = "refresh_token";
 export const CSRF_TOKEN_COOKIE_NAME = "csrf_token";
+export const SESSION_HINT_COOKIE_NAME = "session_active";
 
 const IS_PRODUCTION = process.env.NODE_ENV === "production";
 
@@ -32,6 +33,15 @@ function getRefreshCookieBaseOptions() {
 function getCsrfCookieBaseOptions() {
   return {
     httpOnly: false,
+    secure: IS_PRODUCTION,
+    sameSite: "lax" as const,
+    path: "/",
+  };
+}
+
+function getSessionHintCookieBaseOptions() {
+  return {
+    httpOnly: true,
     secure: IS_PRODUCTION,
     sameSite: "lax" as const,
     path: "/",
@@ -74,6 +84,11 @@ export function setAuthCookies(
     maxAge: REFRESH_TOKEN_TTL_SECONDS,
   });
 
+  response.cookies.set(SESSION_HINT_COOKIE_NAME, "1", {
+    ...getSessionHintCookieBaseOptions(),
+    maxAge: REFRESH_TOKEN_TTL_SECONDS,
+  });
+
   return csrfToken;
 }
 
@@ -110,6 +125,12 @@ export function clearAuthCookies(response: NextResponse): void {
     maxAge: 0,
     expires: new Date(0),
   });
+
+  response.cookies.set(SESSION_HINT_COOKIE_NAME, "", {
+    ...getSessionHintCookieBaseOptions(),
+    maxAge: 0,
+    expires: new Date(0),
+  });
 }
 
 export function readAccessTokenCookie(request: NextRequest): string | null {
@@ -125,4 +146,8 @@ export function readRefreshTokenCookie(request: NextRequest): string | null {
 export function readCsrfTokenCookie(request: NextRequest): string | null {
   const value = request.cookies.get(CSRF_TOKEN_COOKIE_NAME)?.value?.trim();
   return value || null;
+}
+
+export function readSessionHintCookie(request: NextRequest): boolean {
+  return request.cookies.get(SESSION_HINT_COOKIE_NAME)?.value === "1";
 }

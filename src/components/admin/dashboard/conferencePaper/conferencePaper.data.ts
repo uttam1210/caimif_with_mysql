@@ -13,4 +13,9 @@ export const CONFERENCE_PAPER_TABS: ConferencePaperTabItem[] = [
     id: "add",
     label: "Add Paper",
   },
+  {
+    id: "bulk-import",
+    label: "Bulk Import",
+    roles: ["SecurityAdmin"],
+  },
 ];

@@ -3,7 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { loginAdmin, refreshAuthSession } from "@/lib/api/auth.api";
-import { ensureCsrfToken } from "@/lib/api/authFetch";
+import {
+  ensureCsrfToken,
+  getCsrfTokenFromCookie,
+} from "@/lib/api/authFetch";
 import type { AdminAuthPayload, AdminRole, AuthenticationFormProps } from "./types";
 
 const ROLES: AdminRole[] = ["SecurityAdmin", "SubAdmin"];
@@ -65,11 +68,12 @@ export default function AuthenticationForm({
 
     async function trySilentRefresh() {
       try {
+        const hadExistingCsrf = Boolean(getCsrfTokenFromCookie());
         await ensureCsrfToken();
         const params = new URLSearchParams(window.location.search);
         const redirectParam = params.get("redirect");
 
-        if (redirectParam) {
+        if (redirectParam || hadExistingCsrf) {
           const refreshed = await refreshAuthSession();
           if (!isCancelled && refreshed) {
             router.replace(resolveSafeRedirectPath(redirectParam));

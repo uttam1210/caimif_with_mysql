@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import ContentArea from "@/components/admin/dashboard/contentArea/ContentArea";
 import Sidebar from "@/components/admin/dashboard/sidebar/Sidebar";
 import type { AdminUserRecord } from "@/components/admin/dashboard/users/types";
+import { useAdminSessionKeepAlive } from "@/hooks/useAdminSessionKeepAlive";
 import {
   fetchCurrentUser,
   logoutAllDeviceSessions,
@@ -15,7 +16,8 @@ import {
  * Admin Dashboard Page
  *
  * Verifies live authenticated session via `GET /api/auth/me` (with automatic
- * silent 401 refresh rotation), passes authoritative RBAC role (`SecurityAdmin` | `SubAdmin`)
+ * single-flight 401 refresh rotation), proactively keeps the 5-minute access cookie warm
+ * via `useAdminSessionKeepAlive`, passes authoritative RBAC role (`SecurityAdmin` | `SubAdmin`)
  * to `Sidebar` and `ContentArea`, and wires single-device & all-device sign out.
  */
 export default function AdminDashboardPage() {
@@ -24,6 +26,15 @@ export default function AdminDashboardPage() {
   const [currentUser, setCurrentUser] = useState<AdminUserRecord | null>(null);
   const [isLoadingSession, setIsLoadingSession] = useState(true);
   const [isSigningOut, setIsSigningOut] = useState(false);
+
+  const handleSessionExpired = useCallback(() => {
+    router.replace("/admin?redirect=/admin/dashboard");
+  }, [router]);
+
+  useAdminSessionKeepAlive({
+    enabled: Boolean(currentUser) && !isSigningOut,
+    onSessionExpired: handleSessionExpired,
+  });
 
   useEffect(() => {
     let isCancelled = false;

@@ -1,7 +1,15 @@
+import type { AdminRole } from "@/components/admin/authenticationForm/types";
+import type {
+  BulkImportRowStatus,
+  BulkImportStep,
+  ExcelColumnInfo,
+  SpreadsheetAttributeMeta,
+} from "@/components/admin/dashboard/shared/bulkImport/types";
+
 /**
  * Identifiers for tabs inside the Book Chapter dashboard view.
  */
-export type BookChapterTabId = "list" | "add";
+export type BookChapterTabId = "list" | "add" | "bulk-import";
 
 /**
  * Configuration item describing a single tab in the Book Chapter switcher.
@@ -9,6 +17,7 @@ export type BookChapterTabId = "list" | "add";
 export interface BookChapterTabItem {
   id: BookChapterTabId;
   label: string;
+  roles?: AdminRole[];
 }
 
 /**
@@ -98,4 +107,64 @@ export interface AddBookChapterFormProps {
     payload: CreateBookChapterPayload
   ) => Promise<BookChapterRecord>;
   onSuccess?: (createdChapter: BookChapterRecord) => void;
+}
+
+export type BookChapterBulkImportStep = BulkImportStep;
+
+export interface BookChapterBulkImportParseResult {
+  uploadSessionId: string;
+  fileName: string;
+  sheetName: string;
+  headerRowNumber: number;
+  totalDetectedRows: number;
+  skippedEmptyRows: number;
+  columns: ExcelColumnInfo[];
+  bookChapterAttributes: SpreadsheetAttributeMeta[];
+  suggestedMappings: Record<string, string>;
+  sampleRows: Array<{
+    rowNumber: number;
+    values: Record<string, string>;
+  }>;
+}
+
+export interface BookChapterBulkImportValidationError {
+  rowNumber: number;
+  columnName: string;
+  bookChapterAttribute: string;
+  invalidValue: string;
+  reason: string;
+}
+
+export interface BookChapterBulkImportRowPreview {
+  rowNumber: number;
+  status: BulkImportRowStatus;
+  mappedValues: CreateBookChapterPayload;
+  errors: BookChapterBulkImportValidationError[];
+}
+
+export interface BookChapterBulkImportValidationResult {
+  uploadSessionId: string;
+  totalDetectedRows: number;
+  skippedEmptyRows: number;
+  validCount: number;
+  rejectedCount: number;
+  duplicateCount: number;
+  validationErrors: BookChapterBulkImportValidationError[];
+  rowsPreview: BookChapterBulkImportRowPreview[];
+}
+
+export interface BookChapterBulkImportExecutionResult {
+  uploadSessionId: string;
+  summaryMessage: string;
+  totalDetectedRows: number;
+  importedCount: number;
+  rejectedCount: number;
+  skippedEmptyRows: number;
+  duplicateCount: number;
+  validationErrors: BookChapterBulkImportValidationError[];
+  rejectedRows: BookChapterBulkImportRowPreview[];
+}
+
+export interface BulkImportBookChaptersProps {
+  onImportComplete?: () => void;
 }

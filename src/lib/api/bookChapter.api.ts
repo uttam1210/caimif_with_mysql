@@ -1,11 +1,15 @@
 import { authenticatedFetch } from "./authFetch";
 import type { AdminRole } from "@/components/admin/authenticationForm/types";
 import type {
+  BookChapterBulkImportExecutionResult,
+  BookChapterBulkImportParseResult,
+  BookChapterBulkImportValidationResult,
   BookChapterPagination,
   BookChapterRecord,
   CreateBookChapterPayload,
   UpdateBookChapterPayload,
 } from "@/components/admin/dashboard/bookChapter/types";
+import type { SpreadsheetAttributeMeta } from "@/components/admin/dashboard/shared/bulkImport/types";
 
 interface ApiEnvelope<T> {
   success: boolean;
@@ -119,7 +123,7 @@ export async function updateBookChapter(
   payload: UpdateBookChapterPayload,
   _userRole?: AdminRole
 ): Promise<BookChapterRecord> {
-  const response = await fetch(
+  const response = await authenticatedFetch(
     `${BOOK_CHAPTERS_ENDPOINT}/${encodeURIComponent(chapterId)}`,
     {
       method: "PATCH",
@@ -141,7 +145,7 @@ export async function deleteBookChapter(
   chapterId: string,
   _userRole?: AdminRole
 ): Promise<{ id: string }> {
-  const response = await fetch(
+  const response = await authenticatedFetch(
     `${BOOK_CHAPTERS_ENDPOINT}/${encodeURIComponent(chapterId)}`,
     {
       method: "DELETE",
@@ -150,4 +154,81 @@ export async function deleteBookChapter(
   );
 
   return parseApiResponse<{ id: string }>(response);
+}
+
+/**
+ * Fetches dynamic BookChapter model attributes derived from Prisma `BookChapterScalarFieldEnum`.
+ */
+export async function fetchBookChapterBulkSchema(): Promise<{
+  attributes: SpreadsheetAttributeMeta[];
+}> {
+  const response = await authenticatedFetch(
+    `${BOOK_CHAPTERS_ENDPOINT}/bulk-import/schema`,
+    {
+      method: "GET",
+      cache: "no-store",
+    }
+  );
+
+  return parseApiResponse<{ attributes: SpreadsheetAttributeMeta[] }>(response);
+}
+
+/**
+ * Step 1: Uploads an `.xlsx` or `.csv` file to `/api/book-chapters/bulk-import/parse` using FormData
+ * to extract dynamic Excel columns, sample rows, and Prisma BookChapter schema attributes.
+ */
+export async function parseBookChapterBulkExcel(
+  file: File
+): Promise<BookChapterBulkImportParseResult> {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const response = await authenticatedFetch(
+    `${BOOK_CHAPTERS_ENDPOINT}/bulk-import/parse`,
+    {
+      method: "POST",
+      body: formData,
+    }
+  );
+
+  return parseApiResponse<BookChapterBulkImportParseResult>(response);
+}
+
+/**
+ * Step 3: Validates user column mappings and all parsed Excel rows server-side
+ * without inserting records into MySQL.
+ */
+export async function validateBookChapterBulkImport(payload: {
+  uploadSessionId: string;
+  mappings: Record<string, string>;
+}): Promise<BookChapterBulkImportValidationResult> {
+  const response = await authenticatedFetch(
+    `${BOOK_CHAPTERS_ENDPOINT}/bulk-import/validate`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }
+  );
+
+  return parseApiResponse<BookChapterBulkImportValidationResult>(response);
+}
+
+/**
+ * Step 4: Executes validated BookChapter bulk insertion inside a Prisma transaction.
+ */
+export async function executeBookChapterBulkImport(payload: {
+  uploadSessionId: string;
+  mappings: Record<string, string>;
+}): Promise<BookChapterBulkImportExecutionResult> {
+  const response = await authenticatedFetch(
+    `${BOOK_CHAPTERS_ENDPOINT}/bulk-import/execute`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }
+  );
+
+  return parseApiResponse<BookChapterBulkImportExecutionResult>(response);
 }

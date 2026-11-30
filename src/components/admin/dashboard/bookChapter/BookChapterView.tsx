@@ -7,6 +7,7 @@ import { useBookChapters } from "@/hooks/useBookChapters";
 import AddBookChapterForm from "./AddBookChapterForm";
 import { BOOK_CHAPTER_TABS } from "./bookChapter.data";
 import BookChapterList from "./BookChapterList";
+import BulkImportBookChapters from "./BulkImportBookChapters";
 import EditBookChapterModal from "./EditBookChapterModal";
 import type {
   BookChapterRecord,
@@ -88,6 +89,10 @@ export default function BookChapterView({
     }
   };
 
+  const visibleTabs = BOOK_CHAPTER_TABS.filter(
+    (tab) => !tab.roles || tab.roles.includes(userRole)
+  );
+
   return (
     <div className="space-y-6">
       {/* Top Header */}
@@ -102,7 +107,7 @@ export default function BookChapterView({
 
       {/* Data-Driven Tab Switcher */}
       <div className="flex items-center gap-2 border-b border-zinc-200 dark:border-zinc-800">
-        {BOOK_CHAPTER_TABS.map((tab) => {
+        {visibleTabs.map((tab) => {
           const isActive = activeTab === tab.id;
           const label =
             tab.id === "list" ? `${tab.label} (${pagination.total})` : tab.label;
@@ -175,7 +180,7 @@ export default function BookChapterView({
           onEdit={(chapter) => setEditingChapter(chapter)}
           onDelete={(chapter) => setChapterToDelete(chapter)}
         />
-      ) : (
+      ) : activeTab === "add" ? (
         <AddBookChapterForm
           onSubmitChapter={createBookChapter}
           onSuccess={(created) => {
@@ -185,7 +190,11 @@ export default function BookChapterView({
             });
           }}
         />
-      )}
+      ) : userRole === "SecurityAdmin" ? (
+        <BulkImportBookChapters
+          onImportComplete={() => void refreshBookChapters()}
+        />
+      ) : null}
 
       {/* Edit Book Chapter Modal */}
       <EditBookChapterModal

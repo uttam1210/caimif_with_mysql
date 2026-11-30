@@ -1,11 +1,15 @@
 import { authenticatedFetch } from "./authFetch";
 import type { AdminRole } from "@/components/admin/authenticationForm/types";
 import type {
+  ConferenceBulkImportExecutionResult,
+  ConferenceBulkImportParseResult,
+  ConferenceBulkImportValidationResult,
   ConferencePaper,
   ConferencePaperPagination,
   CreateConferencePaperPayload,
   UpdateConferencePaperPayload,
 } from "@/components/admin/dashboard/conferencePaper/types";
+import type { SpreadsheetAttributeMeta } from "@/components/admin/dashboard/shared/bulkImport/types";
 
 interface ApiEnvelope<T> {
   success: boolean;
@@ -119,7 +123,7 @@ export async function updateConference(
   payload: UpdateConferencePaperPayload,
   _userRole?: AdminRole
 ): Promise<ConferencePaper> {
-  const response = await fetch(
+  const response = await authenticatedFetch(
     `${CONFERENCES_ENDPOINT}/${encodeURIComponent(conferenceId)}`,
     {
       method: "PATCH",
@@ -141,7 +145,7 @@ export async function deleteConference(
   conferenceId: string,
   _userRole?: AdminRole
 ): Promise<{ id: string }> {
-  const response = await fetch(
+  const response = await authenticatedFetch(
     `${CONFERENCES_ENDPOINT}/${encodeURIComponent(conferenceId)}`,
     {
       method: "DELETE",
@@ -150,4 +154,81 @@ export async function deleteConference(
   );
 
   return parseApiResponse<{ id: string }>(response);
+}
+
+/**
+ * Fetches dynamic Conference model attributes derived from Prisma `ConferenceScalarFieldEnum`.
+ */
+export async function fetchConferenceBulkSchema(): Promise<{
+  attributes: SpreadsheetAttributeMeta[];
+}> {
+  const response = await authenticatedFetch(
+    `${CONFERENCES_ENDPOINT}/bulk-import/schema`,
+    {
+      method: "GET",
+      cache: "no-store",
+    }
+  );
+
+  return parseApiResponse<{ attributes: SpreadsheetAttributeMeta[] }>(response);
+}
+
+/**
+ * Step 1: Uploads an `.xlsx` or `.csv` file to `/api/conferences/bulk-import/parse` using FormData
+ * to extract dynamic Excel columns, sample rows, and Prisma Conference schema attributes.
+ */
+export async function parseConferenceBulkExcel(
+  file: File
+): Promise<ConferenceBulkImportParseResult> {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const response = await authenticatedFetch(
+    `${CONFERENCES_ENDPOINT}/bulk-import/parse`,
+    {
+      method: "POST",
+      body: formData,
+    }
+  );
+
+  return parseApiResponse<ConferenceBulkImportParseResult>(response);
+}
+
+/**
+ * Step 3: Validates user column mappings and all parsed Excel rows server-side
+ * without inserting records into MySQL.
+ */
+export async function validateConferenceBulkImport(payload: {
+  uploadSessionId: string;
+  mappings: Record<string, string>;
+}): Promise<ConferenceBulkImportValidationResult> {
+  const response = await authenticatedFetch(
+    `${CONFERENCES_ENDPOINT}/bulk-import/validate`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }
+  );
+
+  return parseApiResponse<ConferenceBulkImportValidationResult>(response);
+}
+
+/**
+ * Step 4: Executes validated Conference bulk insertion inside a Prisma transaction.
+ */
+export async function executeConferenceBulkImport(payload: {
+  uploadSessionId: string;
+  mappings: Record<string, string>;
+}): Promise<ConferenceBulkImportExecutionResult> {
+  const response = await authenticatedFetch(
+    `${CONFERENCES_ENDPOINT}/bulk-import/execute`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }
+  );
+
+  return parseApiResponse<ConferenceBulkImportExecutionResult>(response);
 }

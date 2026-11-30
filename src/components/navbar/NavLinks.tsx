@@ -30,7 +30,7 @@ export default function NavLinks({ items, className = "" }: NavLinksProps) {
 
   return (
     <nav
-      className={`hidden md:flex items-center gap-1 lg:gap-2 ${className}`}
+      className={`hidden md:flex items-center gap-0.5 lg:gap-1.5 ${className}`}
       aria-label="Desktop Navigation"
     >
       {items.map((item) => {
@@ -39,7 +39,7 @@ export default function NavLinks({ items, className = "" }: NavLinksProps) {
           <Link
             key={item.href}
             href={item.href}
-            className={`relative px-3.5 py-2 text-sm font-medium rounded-md transition-all duration-150 ${
+            className={`relative whitespace-nowrap px-2.5 lg:px-3.5 py-2 text-sm font-medium rounded-md transition-all duration-150 ${
               active
                 ? "text-blue-600 dark:text-blue-400 bg-blue-50/80 dark:bg-blue-950/40"
                 : "text-zinc-600 hover:text-zinc-950 hover:bg-zinc-100/70 dark:text-zinc-300 dark:hover:text-white dark:hover:bg-zinc-900/60"

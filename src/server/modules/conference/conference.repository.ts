@@ -107,4 +107,115 @@ export const conferenceRepository = {
     const prisma = getPrisma();
     return prisma.conference.delete({ where: { id } });
   },
+
+  /**
+   * Fetches lightweight `(year, title, conferenceName)` signatures for candidate years
+   * using the `@@index([year])` index to detect pre-existing conference duplicates.
+   */
+  async findExistingSignaturesByYears(
+    years: number[]
+  ): Promise<Array<{ year: number; title: string; conferenceName: string }>> {
+    if (years.length === 0) {
+      return [];
+    }
+
+    const prisma = getPrisma();
+    return prisma.conference.findMany({
+      where: {
+        year: { in: years },
+      },
+      select: {
+        year: true,
+        title: true,
+        conferenceName: true,
+      },
+    });
+  },
+
+  /**
+   * Inserts validated conference rows atomically within a Prisma transaction,
+   * performing an in-transaction duplicate guard against concurrent writers
+   * and batching writes in chunks.
+   */
+  async createManyTransactional(
+    records: CreateConferenceInput[],
+    buildDuplicateKey: (
+      year: number,
+      title: string,
+      conferenceName: string
+    ) => string
+  ): Promise<{
+    importedCount: number;
+    concurrentDuplicateKeys: string[];
+  }> {
+    if (records.length === 0) {
+      return { importedCount: 0, concurrentDuplicateKeys: [] };
+    }
+
+    const prisma = getPrisma();
+    const CHUNK_SIZE = 250;
+
+    return prisma.$transaction(async (tx) => {
+      const candidateYears = Array.from(
+        new Set(records.map((rec) => rec.year))
+      );
+
+      const existingRows =
+        candidateYears.length > 0
+          ? await tx.conference.findMany({
+              where: {
+                year: { in: candidateYears },
+              },
+              select: {
+                year: true,
+                title: true,
+                conferenceName: true,
+              },
+            })
+          : [];
+
+      const existingKeySet = new Set(
+        existingRows.map((row) =>
+          buildDuplicateKey(row.year, row.title, row.conferenceName)
+        )
+      );
+
+      const concurrentDuplicates: string[] = [];
+      const insertableRecords: CreateConferenceInput[] = [];
+
+      for (const rec of records) {
+        const key = buildDuplicateKey(rec.year, rec.title, rec.conferenceName);
+        if (existingKeySet.has(key)) {
+          concurrentDuplicates.push(key);
+        } else {
+          existingKeySet.add(key);
+          insertableRecords.push(rec);
+        }
+      }
+
+      let importedCount = 0;
+      for (let i = 0; i < insertableRecords.length; i += CHUNK_SIZE) {
+        const chunk = insertableRecords.slice(i, i + CHUNK_SIZE).map((data) => ({
+          year: data.year,
+          domain: data.domain,
+          title: data.title,
+          authorFromCaimif: data.authorFromCaimif,
+          otherAuthors: data.otherAuthors ?? null,
+          conferenceName: data.conferenceName,
+          publisher: data.publisher ?? null,
+          indexing: data.indexing ?? null,
+          quartile: data.quartile ?? null,
+          weblink: data.weblink ?? null,
+        }));
+
+        const batchResult = await tx.conference.createMany({ data: chunk });
+        importedCount += batchResult.count;
+      }
+
+      return {
+        importedCount,
+        concurrentDuplicateKeys: concurrentDuplicates,
+      };
+    });
+  },
 };

@@ -5,6 +5,7 @@ import type { AdminRole } from "@/components/admin/authenticationForm/types";
 import DeleteConfirmModal from "@/components/admin/dashboard/researchDomain/DeleteConfirmModal";
 import { useConferences } from "@/hooks/useConferences";
 import AddConferencePaperForm from "./AddConferencePaperForm";
+import BulkImportConferencePapers from "./BulkImportConferencePapers";
 import { CONFERENCE_PAPER_TABS } from "./conferencePaper.data";
 import ConferencePaperList from "./ConferencePaperList";
 import EditConferenceModal from "./EditConferenceModal";
@@ -89,6 +90,10 @@ export default function ConferencePaperView({
     }
   };
 
+  const visibleTabs = CONFERENCE_PAPER_TABS.filter(
+    (tab) => !tab.roles || tab.roles.includes(userRole)
+  );
+
   return (
     <div className="space-y-6">
       {/* Top Header */}
@@ -103,7 +108,7 @@ export default function ConferencePaperView({
 
       {/* Data-Driven Tab Switcher */}
       <div className="flex items-center gap-2 border-b border-zinc-200 dark:border-zinc-800">
-        {CONFERENCE_PAPER_TABS.map((tab) => {
+        {visibleTabs.map((tab) => {
           const isActive = activeTab === tab.id;
           const label =
             tab.id === "list" ? `${tab.label} (${pagination.total})` : tab.label;
@@ -176,7 +181,7 @@ export default function ConferencePaperView({
           onEdit={(paper) => setEditingConference(paper)}
           onDelete={(paper) => setConferenceToDelete(paper)}
         />
-      ) : (
+      ) : activeTab === "add" ? (
         <AddConferencePaperForm
           onSubmitPaper={createConference}
           onSuccess={(created) => {
@@ -186,7 +191,11 @@ export default function ConferencePaperView({
             });
           }}
         />
-      )}
+      ) : userRole === "SecurityAdmin" ? (
+        <BulkImportConferencePapers
+          onImportComplete={() => void refreshConferences()}
+        />
+      ) : null}
 
       {/* Edit Conference Modal */}
       <EditConferenceModal

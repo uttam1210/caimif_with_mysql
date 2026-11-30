@@ -7,6 +7,7 @@ import { useBooks } from "@/hooks/useBooks";
 import AddBookForm from "./AddBookForm";
 import { BOOK_TABS } from "./book.data";
 import BookList from "./BookList";
+import BulkImportBooks from "./BulkImportBooks";
 import EditBookModal from "./EditBookModal";
 import type {
   BookRecord,
@@ -84,6 +85,10 @@ export default function BookView({
     }
   };
 
+  const visibleTabs = BOOK_TABS.filter(
+    (tab) => !tab.roles || tab.roles.includes(userRole)
+  );
+
   return (
     <div className="space-y-6">
       {/* Top Header */}
@@ -98,7 +103,7 @@ export default function BookView({
 
       {/* Data-Driven Tab Switcher */}
       <div className="flex items-center gap-2 border-b border-zinc-200 dark:border-zinc-800">
-        {BOOK_TABS.map((tab) => {
+        {visibleTabs.map((tab) => {
           const isActive = activeTab === tab.id;
           const label =
             tab.id === "list" ? `${tab.label} (${pagination.total})` : tab.label;
@@ -171,7 +176,7 @@ export default function BookView({
           onEdit={(book) => setEditingBook(book)}
           onDelete={(book) => setBookToDelete(book)}
         />
-      ) : (
+      ) : activeTab === "add" ? (
         <AddBookForm
           onSubmitBook={createBook}
           onSuccess={(created) => {
@@ -181,7 +186,9 @@ export default function BookView({
             });
           }}
         />
-      )}
+      ) : userRole === "SecurityAdmin" ? (
+        <BulkImportBooks onImportComplete={() => void refreshBooks()} />
+      ) : null}
 
       {/* Edit Book Modal */}
       <EditBookModal

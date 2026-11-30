@@ -4,6 +4,7 @@ const nextConfig: NextConfig = {
   /* config options here */
   experimental: {
     agentFeedback: true,
+    proxyClientMaxBodySize: "105mb",
   },
   cacheComponents: true,
   partialPrefetching: true,

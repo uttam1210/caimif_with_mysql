@@ -1,7 +1,15 @@
+import type { AdminRole } from "@/components/admin/authenticationForm/types";
+import type {
+  BulkImportRowStatus,
+  BulkImportStep,
+  ExcelColumnInfo,
+  SpreadsheetAttributeMeta,
+} from "@/components/admin/dashboard/shared/bulkImport/types";
+
 /**
  * Identifiers for tabs inside the Conference Paper dashboard view.
  */
-export type ConferencePaperTabId = "list" | "add";
+export type ConferencePaperTabId = "list" | "add" | "bulk-import";
 
 /**
  * Configuration item describing a single tab in the Conference Paper switcher.
@@ -9,6 +17,7 @@ export type ConferencePaperTabId = "list" | "add";
 export interface ConferencePaperTabItem {
   id: ConferencePaperTabId;
   label: string;
+  roles?: AdminRole[];
 }
 
 /**
@@ -98,4 +107,64 @@ export interface AddConferencePaperFormProps {
     payload: CreateConferencePaperPayload
   ) => Promise<ConferencePaper>;
   onSuccess?: (createdPaper: ConferencePaper) => void;
+}
+
+export type ConferenceBulkImportStep = BulkImportStep;
+
+export interface ConferenceBulkImportParseResult {
+  uploadSessionId: string;
+  fileName: string;
+  sheetName: string;
+  headerRowNumber: number;
+  totalDetectedRows: number;
+  skippedEmptyRows: number;
+  columns: ExcelColumnInfo[];
+  conferenceAttributes: SpreadsheetAttributeMeta[];
+  suggestedMappings: Record<string, string>;
+  sampleRows: Array<{
+    rowNumber: number;
+    values: Record<string, string>;
+  }>;
+}
+
+export interface ConferenceBulkImportValidationError {
+  rowNumber: number;
+  columnName: string;
+  conferenceAttribute: string;
+  invalidValue: string;
+  reason: string;
+}
+
+export interface ConferenceBulkImportRowPreview {
+  rowNumber: number;
+  status: BulkImportRowStatus;
+  mappedValues: CreateConferencePaperPayload;
+  errors: ConferenceBulkImportValidationError[];
+}
+
+export interface ConferenceBulkImportValidationResult {
+  uploadSessionId: string;
+  totalDetectedRows: number;
+  skippedEmptyRows: number;
+  validCount: number;
+  rejectedCount: number;
+  duplicateCount: number;
+  validationErrors: ConferenceBulkImportValidationError[];
+  rowsPreview: ConferenceBulkImportRowPreview[];
+}
+
+export interface ConferenceBulkImportExecutionResult {
+  uploadSessionId: string;
+  summaryMessage: string;
+  totalDetectedRows: number;
+  importedCount: number;
+  rejectedCount: number;
+  skippedEmptyRows: number;
+  duplicateCount: number;
+  validationErrors: ConferenceBulkImportValidationError[];
+  rejectedRows: ConferenceBulkImportRowPreview[];
+}
+
+export interface BulkImportConferencePapersProps {
+  onImportComplete?: () => void;
 }

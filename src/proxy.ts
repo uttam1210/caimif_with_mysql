@@ -1,6 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { assertCsrfProtection } from "@/server/middlewares/csrf";
-import { readAccessTokenCookie } from "@/server/utils/auth/cookies";
+import {
+  readAccessTokenCookie,
+  readSessionHintCookie,
+} from "@/server/utils/auth/cookies";
 import {
   verifyAccessToken,
   type AuthUserRole,
@@ -29,6 +32,11 @@ const PUBLIC_READ_API_PREFIXES = [
 const SECURITY_ADMIN_ONLY_API_PREFIXES = [
   "/api/users",
   "/api/research-domain-fields",
+  "/api/patents/bulk-import",
+  "/api/journals/bulk-import",
+  "/api/conferences/bulk-import",
+  "/api/books/bulk-import",
+  "/api/book-chapters/bulk-import",
 ];
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
@@ -114,22 +122,26 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   // 2. Protect Admin Dashboard UI routes (`/admin/dashboard/*`)
   if (pathname.startsWith("/admin/dashboard")) {
     const { token } = extractRequestAccessToken(request);
-    if (!token) {
-      const loginUrl = new URL("/admin", request.url);
-      loginUrl.searchParams.set("redirect", pathname);
-      return NextResponse.redirect(loginUrl);
+    if (token) {
+      try {
+        const claims = await verifyAccessToken(token);
+        requestHeaders.set("x-verified-user-id", claims.sub);
+        requestHeaders.set("x-verified-user-role", claims.role);
+        return NextResponse.next({ request: { headers: requestHeaders } });
+      } catch {
+        // Fall through to refreshable session hint check
+      }
     }
 
-    try {
-      const claims = await verifyAccessToken(token);
-      requestHeaders.set("x-verified-user-id", claims.sub);
-      requestHeaders.set("x-verified-user-role", claims.role);
+    // If a 30-day refresh session is likely active (`session_active=1`), let the client
+    // auth shell silently rotate tokens via `/api/auth/refresh` + `/api/auth/me` before rendering.
+    if (readSessionHintCookie(request)) {
       return NextResponse.next({ request: { headers: requestHeaders } });
-    } catch {
-      const loginUrl = new URL("/admin", request.url);
-      loginUrl.searchParams.set("redirect", pathname);
-      return NextResponse.redirect(loginUrl);
     }
+
+    const loginUrl = new URL("/admin", request.url);
+    loginUrl.searchParams.set("redirect", pathname);
+    return NextResponse.redirect(loginUrl);
   }
 
   // 3. Handle API routes (`/api/*`)
@@ -157,10 +169,11 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
       return NextResponse.next({ request: { headers: requestHeaders } });
     }
 
-    // Public read-only catalog APIs (`GET`/`HEAD`/`OPTIONS`)
+    // Public read-only catalog APIs (`GET`/`HEAD`/`OPTIONS`), excluding restricted admin sub-routes
     if (
       SAFE_METHODS.has(method) &&
-      isPrefixMatch(pathname, PUBLIC_READ_API_PREFIXES)
+      isPrefixMatch(pathname, PUBLIC_READ_API_PREFIXES) &&
+      !isPrefixMatch(pathname, SECURITY_ADMIN_ONLY_API_PREFIXES)
     ) {
       return NextResponse.next({ request: { headers: requestHeaders } });
     }

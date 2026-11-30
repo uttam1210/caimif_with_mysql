@@ -13,4 +13,9 @@ export const BOOK_CHAPTER_TABS: BookChapterTabItem[] = [
     id: "add",
     label: "Add Book Chapter",
   },
+  {
+    id: "bulk-import",
+    label: "Bulk Import",
+    roles: ["SecurityAdmin"],
+  },
 ];

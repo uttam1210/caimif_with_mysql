@@ -1,7 +1,9 @@
+import type { AdminRole } from "@/components/admin/authenticationForm/types";
+
 /**
  * Identifiers for tabs inside the Patent dashboard view.
  */
-export type PatentTabId = "list" | "add";
+export type PatentTabId = "list" | "add" | "bulk-import";
 
 /**
  * Configuration item describing a single tab in the Patent switcher.
@@ -9,6 +11,7 @@ export type PatentTabId = "list" | "add";
 export interface PatentTabItem {
   id: PatentTabId;
   label: string;
+  roles?: AdminRole[];
 }
 
 /**
@@ -96,4 +99,100 @@ export interface EditPatentModalProps {
 export interface AddPatentFormProps {
   onSubmitPatent?: (payload: CreatePatentPayload) => Promise<PatentRecord>;
   onSuccess?: (createdPatent: PatentRecord) => void;
+}
+
+/**
+ * Bulk Import step identifiers inside `BulkImportPatents`.
+ */
+export type BulkImportStep =
+  | "upload"
+  | "mapping"
+  | "preview"
+  | "importing"
+  | "results";
+
+export interface ExcelColumnInfo {
+  key: string;
+  columnNumber: number;
+  header: string;
+  isDuplicateHeader: boolean;
+  occurrence: number;
+}
+
+export interface PatentAttributeMeta {
+  name: string;
+  label: string;
+  required: boolean;
+  nullable: boolean;
+  unique: boolean;
+  type: "string" | "int" | "enum";
+  maxLength?: number;
+  enumValues?: readonly string[];
+  minValue?: number;
+  maxValue?: number;
+  aliases: readonly string[];
+}
+
+export interface BulkImportParseResult {
+  uploadSessionId: string;
+  fileName: string;
+  sheetName: string;
+  headerRowNumber: number;
+  totalDetectedRows: number;
+  skippedEmptyRows: number;
+  columns: ExcelColumnInfo[];
+  patentAttributes: PatentAttributeMeta[];
+  suggestedMappings: Record<string, string>;
+  sampleRows: Array<{
+    rowNumber: number;
+    values: Record<string, string>;
+  }>;
+}
+
+export interface BulkImportValidationError {
+  rowNumber: number;
+  columnName: string;
+  patentAttribute: string;
+  invalidValue: string;
+  reason: string;
+}
+
+export type BulkImportRowStatus = "VALID" | "INVALID" | "DUPLICATE";
+
+export interface BulkImportMappedPatentValues extends CreatePatentPayload {
+  year?: number | null;
+}
+
+export interface BulkImportRowPreview {
+  rowNumber: number;
+  status: BulkImportRowStatus;
+  mappedValues: BulkImportMappedPatentValues;
+  errors: BulkImportValidationError[];
+}
+
+export interface BulkImportValidationResult {
+  uploadSessionId: string;
+  totalDetectedRows: number;
+  skippedEmptyRows: number;
+  validCount: number;
+  rejectedCount: number;
+  duplicateCount: number;
+  validationErrors: BulkImportValidationError[];
+  rowsPreview: BulkImportRowPreview[];
+}
+
+export interface BulkImportExecutionResult {
+  uploadSessionId: string;
+  summaryMessage: string;
+  totalDetectedRows: number;
+  importedCount: number;
+  rejectedCount: number;
+  skippedEmptyRows: number;
+  duplicateCount: number;
+  validationErrors: BulkImportValidationError[];
+  rejectedRows: BulkImportRowPreview[];
+}
+
+export interface BulkImportPatentsProps {
+  onImportComplete?: () => void;
 }

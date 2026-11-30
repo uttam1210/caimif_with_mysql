@@ -100,7 +100,7 @@ export async function updateEvent(
   formData: FormData,
   _userRole?: AdminRole
 ): Promise<EventRecord> {
-  const response = await fetch(
+  const response = await authenticatedFetch(
     `${EVENTS_ENDPOINT}/${encodeURIComponent(String(eventId))}`,
     {
       method: "PATCH",
@@ -119,7 +119,7 @@ export async function deleteEvent(
   eventId: number,
   _userRole?: AdminRole
 ): Promise<{ id: number }> {
-  const response = await fetch(
+  const response = await authenticatedFetch(
     `${EVENTS_ENDPOINT}/${encodeURIComponent(String(eventId))}`,
     {
       method: "DELETE",

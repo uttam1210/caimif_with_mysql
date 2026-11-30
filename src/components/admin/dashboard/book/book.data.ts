@@ -13,4 +13,9 @@ export const BOOK_TABS: BookTabItem[] = [
     id: "add",
     label: "Add Book",
   },
+  {
+    id: "bulk-import",
+    label: "Bulk Import",
+    roles: ["SecurityAdmin"],
+  },
 ];

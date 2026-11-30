@@ -134,7 +134,7 @@ export async function deleteGalleryAlbum(
   albumId: string,
   _userRole?: AdminRole
 ): Promise<{ id: string }> {
-  const response = await fetch(
+  const response = await authenticatedFetch(
     `${GALLERIES_ENDPOINT}/${encodeURIComponent(albumId)}`,
     {
       method: "DELETE",
@@ -194,7 +194,7 @@ export async function updateGalleryPhoto(
   formData: FormData,
   _userRole?: AdminRole
 ): Promise<GalleryImageRecord> {
-  const response = await fetch(
+  const response = await authenticatedFetch(
     `${GALLERY_IMAGES_ENDPOINT}/${encodeURIComponent(photoId)}`,
     {
       method: "PATCH",
@@ -213,7 +213,7 @@ export async function deleteGalleryPhoto(
   photoId: string,
   _userRole?: AdminRole
 ): Promise<{ id: string }> {
-  const response = await fetch(
+  const response = await authenticatedFetch(
     `${GALLERY_IMAGES_ENDPOINT}/${encodeURIComponent(photoId)}`,
     {
       method: "DELETE",

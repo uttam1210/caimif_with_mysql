@@ -101,7 +101,7 @@ export async function updateCollaboration(
   payload: Partial<CollaborationPayload>,
   _userRole?: AdminRole
 ): Promise<CollaborationRecord> {
-  const response = await fetch(
+  const response = await authenticatedFetch(
     `${COLLABORATIONS_ENDPOINT}/${encodeURIComponent(recordId)}`,
     {
       method: "PATCH",
@@ -123,7 +123,7 @@ export async function deleteCollaboration(
   recordId: string,
   _userRole?: AdminRole
 ): Promise<{ id: string }> {
-  const response = await fetch(
+  const response = await authenticatedFetch(
     `${COLLABORATIONS_ENDPOINT}/${encodeURIComponent(recordId)}`,
     {
       method: "DELETE",

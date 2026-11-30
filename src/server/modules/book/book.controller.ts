@@ -1,5 +1,6 @@
 import type { NextRequest, NextResponse } from "next/server";
 import { requireAdminRole } from "@/server/middlewares/adminAuth";
+import { parseExcelUploadWithMulter } from "@/server/middlewares/excelMulterUpload";
 import {
   handleControllerError,
   parseJsonBody,
@@ -11,6 +12,10 @@ import {
   validateListBooksQuery,
   validateUpdateBookPayload,
 } from "./book.validation";
+import {
+  bookBulkImportService,
+  parseBookBulkImportActionBody,
+} from "./bookBulkImport.service";
 
 const CONTROLLER_LABEL = "BookController";
 
@@ -72,6 +77,65 @@ export const bookController = {
       await requireAdminRole(request, ["SecurityAdmin", "SubAdmin"]);
       await bookService.deleteBook(bookId);
       return sendSuccess({ id: bookId }, "Book publication deleted successfully.");
+    } catch (error) {
+      return handleControllerError(error, CONTROLLER_LABEL);
+    }
+  },
+
+  async getBulkImportSchema(request: NextRequest): Promise<NextResponse> {
+    try {
+      await requireAdminRole(request, ["SecurityAdmin"]);
+      const attributes = bookBulkImportService.getBookImportSchema();
+      return sendSuccess(
+        { attributes },
+        "Book schema metadata retrieved successfully."
+      );
+    } catch (error) {
+      return handleControllerError(error, CONTROLLER_LABEL);
+    }
+  },
+
+  async parseBulkImportExcel(request: NextRequest): Promise<NextResponse> {
+    try {
+      const authContext = await requireAdminRole(request, ["SecurityAdmin"]);
+      const upload = await parseExcelUploadWithMulter(request);
+      const parsed = await bookBulkImportService.parseExcelUpload(
+        upload,
+        authContext.userId
+      );
+      return sendSuccess(parsed, "Excel workbook parsed successfully.");
+    } catch (error) {
+      return handleControllerError(error, CONTROLLER_LABEL);
+    }
+  },
+
+  async validateBulkImport(request: NextRequest): Promise<NextResponse> {
+    try {
+      const authContext = await requireAdminRole(request, ["SecurityAdmin"]);
+      const body = await parseJsonBody(request);
+      const { uploadSessionId, mappings } = parseBookBulkImportActionBody(body);
+      const validation = await bookBulkImportService.validateMappedRows({
+        uploadSessionId,
+        userId: authContext.userId,
+        mappings,
+      });
+      return sendSuccess(validation, "Mapped book rows validated successfully.");
+    } catch (error) {
+      return handleControllerError(error, CONTROLLER_LABEL);
+    }
+  },
+
+  async executeBulkImport(request: NextRequest): Promise<NextResponse> {
+    try {
+      const authContext = await requireAdminRole(request, ["SecurityAdmin"]);
+      const body = await parseJsonBody(request);
+      const { uploadSessionId, mappings } = parseBookBulkImportActionBody(body);
+      const summary = await bookBulkImportService.executeBulkImport({
+        uploadSessionId,
+        userId: authContext.userId,
+        mappings,
+      });
+      return sendSuccess(summary, summary.summaryMessage);
     } catch (error) {
       return handleControllerError(error, CONTROLLER_LABEL);
     }

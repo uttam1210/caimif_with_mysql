@@ -5,6 +5,7 @@ import type { AdminRole } from "@/components/admin/authenticationForm/types";
 import DeleteConfirmModal from "@/components/admin/dashboard/researchDomain/DeleteConfirmModal";
 import { usePatents } from "@/hooks/usePatents";
 import AddPatentForm from "./AddPatentForm";
+import BulkImportPatents from "./BulkImportPatents";
 import EditPatentModal from "./EditPatentModal";
 import { PATENT_TABS } from "./patent.data";
 import PatentList from "./PatentList";
@@ -84,6 +85,10 @@ export default function PatentView({
     }
   };
 
+  const visibleTabs = PATENT_TABS.filter(
+    (tab) => !tab.roles || tab.roles.includes(userRole)
+  );
+
   return (
     <div className="space-y-6">
       {/* Top Header */}
@@ -98,7 +103,7 @@ export default function PatentView({
 
       {/* Data-Driven Tab Switcher */}
       <div className="flex items-center gap-2 border-b border-zinc-200 dark:border-zinc-800">
-        {PATENT_TABS.map((tab) => {
+        {visibleTabs.map((tab) => {
           const isActive = activeTab === tab.id;
           const label =
             tab.id === "list" ? `${tab.label} (${pagination.total})` : tab.label;
@@ -171,7 +176,7 @@ export default function PatentView({
           onEdit={(patent) => setEditingPatent(patent)}
           onDelete={(patent) => setPatentToDelete(patent)}
         />
-      ) : (
+      ) : activeTab === "add" ? (
         <AddPatentForm
           onSubmitPatent={createPatent}
           onSuccess={(created) => {
@@ -181,7 +186,9 @@ export default function PatentView({
             });
           }}
         />
-      )}
+      ) : userRole === "SecurityAdmin" ? (
+        <BulkImportPatents onImportComplete={() => void refreshPatents()} />
+      ) : null}
 
       {/* Edit Patent Modal */}
       <EditPatentModal

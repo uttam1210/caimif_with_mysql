@@ -1,3 +1,25 @@
+import type { AdminRole } from "@/components/admin/authenticationForm/types";
+import type {
+  BulkImportRowStatus,
+  BulkImportStep,
+  ExcelColumnInfo,
+  SpreadsheetAttributeMeta,
+} from "@/components/admin/dashboard/shared/bulkImport/types";
+
+/**
+ * Identifiers for tabs inside the Journal Paper dashboard view.
+ */
+export type JournalPaperTabId = "list" | "add" | "bulk-import";
+
+/**
+ * Configuration item describing a single tab in the Journal Paper switcher.
+ */
+export interface JournalPaperTabItem {
+  id: JournalPaperTabId;
+  label: string;
+  roles?: AdminRole[];
+}
+
 /**
  * Serialized Journal Paper entity matching `/api/journals` responses.
  */
@@ -83,4 +105,64 @@ export interface EditJournalPaperModalProps {
 export interface AddJournalPaperFormProps {
   onSubmitPaper?: (payload: CreateJournalPaperPayload) => Promise<JournalPaper>;
   onSuccess?: (createdPaper: JournalPaper) => void;
+}
+
+export type JournalBulkImportStep = BulkImportStep;
+
+export interface JournalBulkImportParseResult {
+  uploadSessionId: string;
+  fileName: string;
+  sheetName: string;
+  headerRowNumber: number;
+  totalDetectedRows: number;
+  skippedEmptyRows: number;
+  columns: ExcelColumnInfo[];
+  journalAttributes: SpreadsheetAttributeMeta[];
+  suggestedMappings: Record<string, string>;
+  sampleRows: Array<{
+    rowNumber: number;
+    values: Record<string, string>;
+  }>;
+}
+
+export interface JournalBulkImportValidationError {
+  rowNumber: number;
+  columnName: string;
+  journalAttribute: string;
+  invalidValue: string;
+  reason: string;
+}
+
+export interface JournalBulkImportRowPreview {
+  rowNumber: number;
+  status: BulkImportRowStatus;
+  mappedValues: CreateJournalPaperPayload;
+  errors: JournalBulkImportValidationError[];
+}
+
+export interface JournalBulkImportValidationResult {
+  uploadSessionId: string;
+  totalDetectedRows: number;
+  skippedEmptyRows: number;
+  validCount: number;
+  rejectedCount: number;
+  duplicateCount: number;
+  validationErrors: JournalBulkImportValidationError[];
+  rowsPreview: JournalBulkImportRowPreview[];
+}
+
+export interface JournalBulkImportExecutionResult {
+  uploadSessionId: string;
+  summaryMessage: string;
+  totalDetectedRows: number;
+  importedCount: number;
+  rejectedCount: number;
+  skippedEmptyRows: number;
+  duplicateCount: number;
+  validationErrors: JournalBulkImportValidationError[];
+  rejectedRows: JournalBulkImportRowPreview[];
+}
+
+export interface BulkImportJournalPapersProps {
+  onImportComplete?: () => void;
 }

@@ -1,6 +1,9 @@
 import { authenticatedFetch } from "./authFetch";
 import type { AdminRole } from "@/components/admin/authenticationForm/types";
 import type {
+  BulkImportExecutionResult,
+  BulkImportParseResult,
+  BulkImportValidationResult,
   CreatePatentPayload,
   PatentPagination,
   PatentRecord,
@@ -119,7 +122,7 @@ export async function updatePatent(
   payload: UpdatePatentPayload,
   _userRole?: AdminRole
 ): Promise<PatentRecord> {
-  const response = await fetch(
+  const response = await authenticatedFetch(
     `${PATENTS_ENDPOINT}/${encodeURIComponent(patentId)}`,
     {
       method: "PATCH",
@@ -141,7 +144,7 @@ export async function deletePatent(
   patentId: string,
   _userRole?: AdminRole
 ): Promise<{ id: string }> {
-  const response = await fetch(
+  const response = await authenticatedFetch(
     `${PATENTS_ENDPOINT}/${encodeURIComponent(patentId)}`,
     {
       method: "DELETE",
@@ -150,4 +153,64 @@ export async function deletePatent(
   );
 
   return parseApiResponse<{ id: string }>(response);
+}
+
+/**
+ * Step 1: Uploads a `.xlsx` file to `/api/patents/bulk-import/parse` using FormData
+ * to extract dynamic Excel columns, sample rows, and Prisma Patent schema attributes.
+ */
+export async function parsePatentBulkExcel(
+  file: File
+): Promise<BulkImportParseResult> {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const response = await authenticatedFetch(
+    `${PATENTS_ENDPOINT}/bulk-import/parse`,
+    {
+      method: "POST",
+      body: formData,
+    }
+  );
+
+  return parseApiResponse<BulkImportParseResult>(response);
+}
+
+/**
+ * Step 3: Validates user column mappings and all parsed Excel rows server-side
+ * without inserting records into MySQL.
+ */
+export async function validatePatentBulkImport(payload: {
+  uploadSessionId: string;
+  mappings: Record<string, string>;
+}): Promise<BulkImportValidationResult> {
+  const response = await authenticatedFetch(
+    `${PATENTS_ENDPOINT}/bulk-import/validate`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }
+  );
+
+  return parseApiResponse<BulkImportValidationResult>(response);
+}
+
+/**
+ * Step 4: Executes validated Patent bulk insertion inside a Prisma transaction.
+ */
+export async function executePatentBulkImport(payload: {
+  uploadSessionId: string;
+  mappings: Record<string, string>;
+}): Promise<BulkImportExecutionResult> {
+  const response = await authenticatedFetch(
+    `${PATENTS_ENDPOINT}/bulk-import/execute`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }
+  );
+
+  return parseApiResponse<BulkImportExecutionResult>(response);
 }

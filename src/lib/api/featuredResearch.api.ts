@@ -98,7 +98,7 @@ export async function updateFeaturedResearch(
   formData: FormData,
   _userRole?: AdminRole
 ): Promise<FeaturedResearchRecord> {
-  const response = await fetch(
+  const response = await authenticatedFetch(
     `${FEATURED_RESEARCH_ENDPOINT}/${encodeURIComponent(recordId)}`,
     {
       method: "PATCH",
@@ -117,7 +117,7 @@ export async function deleteFeaturedResearch(
   recordId: string,
   _userRole?: AdminRole
 ): Promise<{ id: string }> {
-  const response = await fetch(
+  const response = await authenticatedFetch(
     `${FEATURED_RESEARCH_ENDPOINT}/${encodeURIComponent(recordId)}`,
     {
       method: "DELETE",

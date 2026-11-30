@@ -104,4 +104,89 @@ export const patentsRepository = {
     const prisma = getPrisma();
     return prisma.patent.delete({ where: { id } });
   },
+
+  /**
+   * Looks up which candidate `grantNumber` values already exist in MySQL `patents`.
+   */
+  async findExistingGrantNumbers(grantNumbers: string[]): Promise<string[]> {
+    if (grantNumbers.length === 0) {
+      return [];
+    }
+
+    const prisma = getPrisma();
+    const matches = await prisma.patent.findMany({
+      where: {
+        grantNumber: { in: grantNumbers },
+      },
+      select: { grantNumber: true },
+    });
+
+    return matches
+      .map((item) => item.grantNumber)
+      .filter((val): val is string => typeof val === "string" && val.length > 0);
+  },
+
+  /**
+   * Inserts validated patent rows atomically within a Prisma transaction,
+   * performing an in-transaction duplicate `grantNumber` guard against concurrent writers
+   * and batching writes in chunks.
+   */
+  async createManyTransactional(records: CreatePatentInput[]): Promise<{
+    importedCount: number;
+    concurrentDuplicateGrants: string[];
+  }> {
+    if (records.length === 0) {
+      return { importedCount: 0, concurrentDuplicateGrants: [] };
+    }
+
+    const prisma = getPrisma();
+    const CHUNK_SIZE = 250;
+
+    return prisma.$transaction(async (tx) => {
+      const candidateGrants = records
+        .map((rec) => rec.grantNumber)
+        .filter((val): val is string => typeof val === "string" && val.length > 0);
+
+      let conflictingSet = new Set<string>();
+      if (candidateGrants.length > 0) {
+        const existingRows = await tx.patent.findMany({
+          where: {
+            grantNumber: { in: candidateGrants },
+          },
+          select: { grantNumber: true },
+        });
+        conflictingSet = new Set(
+          existingRows
+            .map((row) => row.grantNumber)
+            .filter((val): val is string => typeof val === "string" && val.length > 0)
+        );
+      }
+
+      const insertableRecords = records.filter(
+        (rec) => !rec.grantNumber || !conflictingSet.has(rec.grantNumber)
+      );
+
+      let importedCount = 0;
+      for (let i = 0; i < insertableRecords.length; i += CHUNK_SIZE) {
+        const chunk = insertableRecords.slice(i, i + CHUNK_SIZE).map((data) => ({
+          year: data.year ?? null,
+          domain: data.domain ?? null,
+          title: data.title,
+          status: data.status ?? null,
+          nameOfInventors: data.nameOfInventors ?? null,
+          patentAgency: data.patentAgency ?? null,
+          country: data.country ?? null,
+          grantNumber: data.grantNumber ?? null,
+        }));
+
+        const batchResult = await tx.patent.createMany({ data: chunk });
+        importedCount += batchResult.count;
+      }
+
+      return {
+        importedCount,
+        concurrentDuplicateGrants: Array.from(conflictingSet),
+      };
+    });
+  },
 };
