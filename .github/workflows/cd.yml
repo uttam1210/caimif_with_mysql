@@ -1,3 +1,4 @@
+
 name: CD Pipeline
 
 on:
@@ -8,6 +9,7 @@ on:
       - completed
     branches:
       - main
+
   workflow_dispatch:
     inputs:
       environment:
@@ -19,53 +21,108 @@ on:
           - staging
           - production
 
-# Never cancel an in-progress deployment for an environment mid-rollout.
+# Never cancel an in-progress deployment.
 concurrency:
   group: cd-${{ inputs.environment || 'production' }}
   cancel-in-progress: false
 
 permissions:
   contents: read
-  packages: write
 
 env:
-  REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}
+  REGISTRY: docker.io
+  IMAGE_NAME: ${{ secrets.DOCKER_USERNAME }}/caimif
 
 jobs:
   resolve-target:
     name: Resolve Deployment Target
     runs-on: ubuntu-latest
+
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success')
+      (
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.head_repository.full_name == github.repository
+      )
+
     outputs:
       environment: ${{ steps.set-env.outputs.environment }}
-      image_tag: ${{ steps.set-env.outputs.image_tag }}
+      version_tag: ${{ steps.version.outputs.version_tag }}
+      sha_tag: ${{ steps.version.outputs.sha_tag }}
       source_sha: ${{ steps.set-env.outputs.source_sha }}
 
     steps:
       - name: Determine environment and source SHA
         id: set-env
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REQUESTED_ENV: ${{ inputs.environment }}
+          MANUAL_REF: ${{ github.ref }}
+          MANUAL_SHA: ${{ github.sha }}
+          CI_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            TARGET_ENV="${{ inputs.environment }}"
-            SRC_SHA="${{ github.sha }}"
+          set -euo pipefail
+
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            if [ "$MANUAL_REF" != "refs/heads/main" ]; then
+              echo "Manual deployment must be initiated from main."
+              exit 1
+            fi
+
+            TARGET_ENV="$REQUESTED_ENV"
+            SRC_SHA="$MANUAL_SHA"
           else
             TARGET_ENV="production"
-            SRC_SHA="${{ github.event.workflow_run.head_sha }}"
+            SRC_SHA="$CI_SHA"
           fi
+
+          echo "environment=$TARGET_ENV" >> "$GITHUB_OUTPUT"
+          echo "source_sha=$SRC_SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout verified commit for version metadata
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.set-env.outputs.source_sha }}
+          fetch-depth: 1
+          fetch-tags: true
+
+      - name: Resolve image version and SHA tags
+        id: version
+        env:
+          SRC_SHA: ${{ steps.set-env.outputs.source_sha }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+
           SHORT_SHA="${SRC_SHA:0:12}"
-          echo "environment=${TARGET_ENV}" >> "$GITHUB_OUTPUT"
-          echo "source_sha=${SRC_SHA}" >> "$GITHUB_OUTPUT"
-          echo "image_tag=sha-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+          SHA_TAG="sha-$SHORT_SHA"
+
+          # Use an explicit version Git tag on this commit if present (e.g., v1.2.3);
+          # otherwise derive a monotonically increasing version from package.json + run number.
+          GIT_TAG=$(git tag --points-at HEAD 'v[0-9]*' | sort -V | tail -n 1 || true)
+
+          if [ -n "$GIT_TAG" ]; then
+            VERSION_TAG="$GIT_TAG"
+          else
+            PKG_VERSION=$(node -p "require('./package.json').version || '0.1.0'")
+            # Sanitize to a valid Docker tag (replace '+' build metadata if present).
+            SAFE_VERSION="${PKG_VERSION//+/-}"
+            VERSION_TAG="v${SAFE_VERSION}-${RUN_NUMBER}"
+          fi
+
+          echo "Resolved image version tag: $VERSION_TAG (SHA tag: $SHA_TAG)"
+          echo "version_tag=$VERSION_TAG" >> "$GITHUB_OUTPUT"
+          echo "sha_tag=$SHA_TAG" >> "$GITHUB_OUTPUT"
 
   build-and-push:
     name: Build & Push Docker Image
     runs-on: ubuntu-latest
     needs: resolve-target
+
     outputs:
-      image_ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.resolve-target.outputs.image_tag }}
+      image_ref: ${{ steps.image.outputs.image_ref }}
 
     steps:
       - name: Checkout verified commit
@@ -76,12 +133,11 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Log in to GitHub Container Registry (GHCR)
+      - name: Login to Docker Hub
         uses: docker/login-action@v3
         with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Extract Docker metadata tags
         id: meta
@@ -89,10 +145,13 @@ jobs:
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           tags: |
-            type=raw,value=${{ needs.resolve-target.outputs.image_tag }}
+            type=raw,value=${{ needs.resolve-target.outputs.version_tag }}
+            type=raw,value=${{ needs.resolve-target.outputs.sha_tag }}
             type=raw,value=latest,enable=${{ needs.resolve-target.outputs.environment == 'production' }}
+          labels: |
+            org.opencontainers.image.version=${{ needs.resolve-target.outputs.version_tag }}
 
-      - name: Build and push production image
+      - name: Build and push Docker image
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -103,10 +162,21 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Set immutable image reference
+        id: image
+        env:
+          VERSION_TAG: ${{ needs.resolve-target.outputs.version_tag }}
+        run: |
+          echo "image_ref=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${VERSION_TAG}" >> "$GITHUB_OUTPUT"
+
   migrate-database:
     name: Run Prisma Database Migrations
     runs-on: ubuntu-latest
-    needs: [resolve-target, build-and-push]
+
+    needs:
+      - resolve-target
+      - build-and-push
+
     environment: ${{ needs.resolve-target.outputs.environment }}
 
     steps:
@@ -119,7 +189,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "24"
-          cache: "npm"
+          cache: npm
 
       - name: Install dependencies
         run: npm ci
@@ -132,7 +202,12 @@ jobs:
   deploy-container:
     name: Deploy to Target Host
     runs-on: ubuntu-latest
-    needs: [resolve-target, build-and-push, migrate-database]
+
+    needs:
+      - resolve-target
+      - build-and-push
+      - migrate-database
+
     environment:
       name: ${{ needs.resolve-target.outputs.environment }}
       url: ${{ vars.APP_PUBLIC_URL }}
@@ -140,38 +215,49 @@ jobs:
     steps:
       - name: Deploy container via SSH
         uses: appleboy/ssh-action@v1.2.0
+
         env:
           TARGET_ENV: ${{ needs.resolve-target.outputs.environment }}
-          GHCR_USER: ${{ github.actor }}
-          GHCR_TOKEN: ${{ secrets.GHCR_READ_TOKEN || secrets.GITHUB_TOKEN }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+          DOCKERHUB_READ_TOKEN: ${{ secrets.DOCKERHUB_READ_TOKEN }}
           IMAGE_REF: ${{ needs.build-and-push.outputs.image_ref }}
+
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           ACCESS_TOKEN_SECRET: ${{ secrets.ACCESS_TOKEN_SECRET }}
           REFRESH_TOKEN_SECRET: ${{ secrets.REFRESH_TOKEN_SECRET }}
+
           AWS_REGION: ${{ secrets.AWS_REGION }}
           AWS_S3_BUCKET_NAME: ${{ secrets.AWS_S3_BUCKET_NAME }}
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           AWS_S3_PUBLIC_BASE_URL: ${{ secrets.AWS_S3_PUBLIC_BASE_URL }}
+
         with:
           host: ${{ secrets.DEPLOY_HOST }}
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
           port: ${{ secrets.DEPLOY_PORT || 22 }}
-          envs: >-
-            TARGET_ENV,GHCR_USER,GHCR_TOKEN,IMAGE_REF,DATABASE_URL,ACCESS_TOKEN_SECRET,
-            REFRESH_TOKEN_SECRET,AWS_REGION,AWS_S3_BUCKET_NAME,AWS_ACCESS_KEY_ID,
-            AWS_SECRET_ACCESS_KEY,AWS_S3_PUBLIC_BASE_URL
+
+          envs: TARGET_ENV,DOCKERHUB_USERNAME,DOCKERHUB_READ_TOKEN,IMAGE_REF,DATABASE_URL,ACCESS_TOKEN_SECRET,REFRESH_TOKEN_SECRET,AWS_REGION,AWS_S3_BUCKET_NAME,AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_S3_PUBLIC_BASE_URL
+
           script: |
             set -euo pipefail
 
-            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+            echo "$DOCKERHUB_READ_TOKEN" | \
+              docker login docker.io \
+              -u "$DOCKERHUB_USERNAME" \
+              --password-stdin
+
             docker pull "$IMAGE_REF"
 
-            # Write runtime secrets into a restricted 0600 env file outside the image.
+            # Create protected runtime environment file.
             ENV_FILE="/opt/caimif/.env.${TARGET_ENV}"
+
             mkdir -p /opt/caimif
+            chmod 700 /opt/caimif
+
             umask 077
+
             printf '%s\n' \
               "NODE_ENV=production" \
               "DATABASE_URL=${DATABASE_URL}" \
@@ -184,9 +270,16 @@ jobs:
               "AWS_S3_PUBLIC_BASE_URL=${AWS_S3_PUBLIC_BASE_URL}" \
               > "$ENV_FILE"
 
-            CONTAINER_NAME="caimif_v1_${TARGET_ENV}"
-            OLD_IMAGE=$(docker inspect --format='{{.Config.Image}}' "$CONTAINER_NAME" 2>/dev/null || true)
+            chmod 600 "$ENV_FILE"
 
+            CONTAINER_NAME="caimif_v1_${TARGET_ENV}"
+
+            # Capture the previous image for rollback.
+            OLD_IMAGE=$(docker inspect \
+              --format='{{.Config.Image}}' \
+              "$CONTAINER_NAME" 2>/dev/null || true)
+
+            # Replace the running container.
             docker stop "$CONTAINER_NAME" 2>/dev/null || true
             docker rm "$CONTAINER_NAME" 2>/dev/null || true
 
@@ -197,26 +290,45 @@ jobs:
               --env-file "$ENV_FILE" \
               "$IMAGE_REF"
 
-            # Verify the container healthcheck passes within 60 seconds; rollback if unhealthy.
+            # Wait for Docker HEALTHCHECK.
+            STATUS="starting"
+
             for i in $(seq 1 12); do
-              STATUS=$(docker inspect --format='{{.State.Health.Status}}' "$CONTAINER_NAME" 2>/dev/null || echo "starting")
+              STATUS=$(docker inspect \
+                --format='{{if .State.Health}}{{.State.Health.Status}}{{else}}missing{{end}}' \
+                "$CONTAINER_NAME" 2>/dev/null || echo "starting")
+
               if [ "$STATUS" = "healthy" ]; then
-                echo "Deployment healthy on image $IMAGE_REF"
+                echo "Deployment successful: $IMAGE_REF"
+
                 docker image prune -f >/dev/null 2>&1 || true
                 exit 0
               fi
+
+              if [ "$STATUS" = "unhealthy" ] || [ "$STATUS" = "missing" ]; then
+                break
+              fi
+
               sleep 5
             done
 
-            echo "Health check failed (status: $STATUS); rolling back..."
+            echo "Health check failed: $STATUS"
+            echo "Starting rollback..."
+
+            docker stop "$CONTAINER_NAME" 2>/dev/null || true
+            docker rm "$CONTAINER_NAME" 2>/dev/null || true
+
             if [ -n "$OLD_IMAGE" ]; then
-              docker stop "$CONTAINER_NAME" 2>/dev/null || true
-              docker rm "$CONTAINER_NAME" 2>/dev/null || true
               docker run -d \
                 --name "$CONTAINER_NAME" \
                 --restart unless-stopped \
                 -p 3000:3000 \
                 --env-file "$ENV_FILE" \
                 "$OLD_IMAGE"
+
+              echo "Previous image restored: $OLD_IMAGE"
+            else
+              echo "No previous image available for rollback."
             fi
+
             exit 1
