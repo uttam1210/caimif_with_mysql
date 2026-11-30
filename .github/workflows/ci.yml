@@ -20,7 +20,7 @@ permissions:
   contents: read
 
 env:
-  NODE_VERSION: "22"
+  NODE_VERSION: "24"
   NEXT_TELEMETRY_DISABLED: "1"
   # Scoped dummy URL required by prisma.config.ts for generate/validate/build.
   # Real database credentials are never needed or exposed in CI.

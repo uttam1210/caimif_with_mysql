@@ -3,7 +3,7 @@
 # ==============================================================================
 # Stage 1: Install full dependencies (includes Prisma CLI, TypeScript, Tailwind)
 # ==============================================================================
-FROM node:22-bookworm-slim AS deps
+FROM node:24-bookworm-slim AS deps
 WORKDIR /app
 
 COPY package.json package-lock.json ./
@@ -12,7 +12,7 @@ RUN npm ci
 # ==============================================================================
 # Stage 2: Install production-only dependencies for a smaller runtime image
 # ==============================================================================
-FROM node:22-bookworm-slim AS prod-deps
+FROM node:24-bookworm-slim AS prod-deps
 WORKDIR /app
 
 COPY package.json package-lock.json ./
@@ -21,7 +21,7 @@ RUN npm ci --omit=dev
 # ==============================================================================
 # Stage 3: Generate Prisma Client and build the Next.js application
 # ==============================================================================
-FROM node:22-bookworm-slim AS builder
+FROM node:24-bookworm-slim AS builder
 WORKDIR /app
 
 # OpenSSL & CA certs ensure Prisma schema engine / build tooling work cleanly.
@@ -44,7 +44,7 @@ RUN npx prisma generate && npm run build
 # ==============================================================================
 # Stage 4: Production runtime (non-root)
 # ==============================================================================
-FROM node:22-bookworm-slim AS runner
+FROM node:24-bookworm-slim AS runner
 WORKDIR /app
 
 # CA certificates are required for outbound HTTPS calls (e.g., AWS S3 uploads).
