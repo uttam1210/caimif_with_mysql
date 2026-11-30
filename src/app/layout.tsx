@@ -20,7 +20,11 @@ export const metadata: Metadata = {
     "State-of-the-art analytical instrumentation and microscopy facility at Sharda University.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
   return (
     <html
       lang="en"

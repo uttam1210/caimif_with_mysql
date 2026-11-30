@@ -50,6 +50,9 @@ jobs:
       - name: Generate Prisma client
         run: npx prisma generate
 
+      - name: Generate Next.js route types
+        run: npx next typegen
+
       - name: Run TypeScript type check
         run: npx tsc --noEmit
 
