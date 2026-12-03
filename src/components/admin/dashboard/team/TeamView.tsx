@@ -167,11 +167,16 @@ export default function TeamView({
           categoryFilter={categoryFilter}
           isLoading={isLoading}
           loadError={loadError}
+          canManageRecords={userRole === "SecurityAdmin"}
           onSearchChange={updateSearch}
           onCategoryChange={updateCategoryFilter}
           onPageChange={goToPage}
-          onEdit={(member) => setEditingMember(member)}
-          onDelete={(member) => setMemberToDelete(member)}
+          onEdit={(member) => {
+            if (userRole === "SecurityAdmin") setEditingMember(member);
+          }}
+          onDelete={(member) => {
+            if (userRole === "SecurityAdmin") setMemberToDelete(member);
+          }}
         />
       ) : (
         <AddMemberForm
@@ -187,7 +192,7 @@ export default function TeamView({
 
       {/* Edit Team Member Modal */}
       <EditMemberModal
-        isOpen={editingMember !== null}
+        isOpen={userRole === "SecurityAdmin" && editingMember !== null}
         member={editingMember}
         onClose={() => setEditingMember(null)}
         onSave={handleSaveMember}
@@ -195,7 +200,7 @@ export default function TeamView({
 
       {/* Delete Confirmation Modal */}
       <DeleteConfirmModal
-        isOpen={memberToDelete !== null}
+        isOpen={userRole === "SecurityAdmin" && memberToDelete !== null}
         title="Delete Team Member"
         itemName={memberToDelete?.name ?? ""}
         description="This team member profile will be removed permanently."

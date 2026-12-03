@@ -28,9 +28,8 @@ export async function getAllResearchDomains(): Promise<AllResearchDomainsResult>
       researchDomainService.listFields(),
     ]);
 
-    const nonFileCustomFields = fields.filter(
-      (field) =>
-        !CORE_SYSTEM_FIELD_NAMES.has(field.name) && field.type !== "file"
+    const visibleCustomFields = fields.filter(
+      (field) => !CORE_SYSTEM_FIELD_NAMES.has(field.name)
     );
 
     const items: ResearchDomainPageItem[] = domains.map((domain) => ({
@@ -39,11 +38,14 @@ export async function getAllResearchDomains(): Promise<AllResearchDomainsResult>
       shortDescription: domain.shortDescription,
       description: domain.description,
       imageUrl: domain.imageUrl,
-      customFields: nonFileCustomFields
+      customFields: visibleCustomFields
         .map((field) => ({
           label: field.label,
-          value: domain.customFields[field.name],
-          isUrl: field.type === "url",
+          value:
+            field.type === "file"
+              ? domain.customFileUrls?.[field.name]
+              : domain.customFields[field.name],
+          isUrl: field.type === "url" || field.type === "file",
         }))
         .filter(
           (

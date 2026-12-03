@@ -79,7 +79,7 @@ export const researchDomainController = {
     domainId: string
   ): Promise<NextResponse> {
     try {
-      await requireAdminRole(request, ["SecurityAdmin", "SubAdmin"]);
+      await requireAdminRole(request, ["SecurityAdmin"]);
       const multipart = await parseMultipartWithMulter(request);
       const updated = await researchDomainService.updateDomain(domainId, multipart);
       return ok(updated, "Research domain updated successfully.");
@@ -93,7 +93,7 @@ export const researchDomainController = {
     domainId: string
   ): Promise<NextResponse> {
     try {
-      await requireAdminRole(request, ["SecurityAdmin", "SubAdmin"]);
+      await requireAdminRole(request, ["SecurityAdmin"]);
       await researchDomainService.deleteDomain(domainId);
       return ok({ id: domainId }, "Research domain deleted successfully.");
     } catch (error) {

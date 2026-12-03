@@ -50,7 +50,7 @@ export const trainingController = {
     rawId: string
   ): Promise<NextResponse> {
     try {
-      await requireAdminRole(request, ["SecurityAdmin", "SubAdmin"]);
+      await requireAdminRole(request, ["SecurityAdmin"]);
       const id = parseTrainingId(rawId);
       const multipart = await parseMultipartWithMulter(request);
       const updated = await trainingService.updateTraining(id, multipart);
@@ -65,7 +65,7 @@ export const trainingController = {
     rawId: string
   ): Promise<NextResponse> {
     try {
-      await requireAdminRole(request, ["SecurityAdmin", "SubAdmin"]);
+      await requireAdminRole(request, ["SecurityAdmin"]);
       const id = parseTrainingId(rawId);
       await trainingService.deleteTraining(id);
       return sendSuccess({ id }, "Training deleted successfully.");

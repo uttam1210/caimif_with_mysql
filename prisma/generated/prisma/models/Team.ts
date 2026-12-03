@@ -36,6 +36,9 @@ export type TeamMinAggregateOutputType = {
   email: string | null
   qualification: string | null
   areaOfInterest: string | null
+  linkedinUrl: string | null
+  shardaProfileUrl: string | null
+  otherUrl: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -52,6 +55,9 @@ export type TeamMaxAggregateOutputType = {
   email: string | null
   qualification: string | null
   areaOfInterest: string | null
+  linkedinUrl: string | null
+  shardaProfileUrl: string | null
+  otherUrl: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -70,6 +76,9 @@ export type TeamCountAggregateOutputType = {
   specializations: number
   certifications: number
   areaOfInterest: number
+  linkedinUrl: number
+  shardaProfileUrl: number
+  otherUrl: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -88,6 +97,9 @@ export type TeamMinAggregateInputType = {
   email?: true
   qualification?: true
   areaOfInterest?: true
+  linkedinUrl?: true
+  shardaProfileUrl?: true
+  otherUrl?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -104,6 +116,9 @@ export type TeamMaxAggregateInputType = {
   email?: true
   qualification?: true
   areaOfInterest?: true
+  linkedinUrl?: true
+  shardaProfileUrl?: true
+  otherUrl?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -122,6 +137,9 @@ export type TeamCountAggregateInputType = {
   specializations?: true
   certifications?: true
   areaOfInterest?: true
+  linkedinUrl?: true
+  shardaProfileUrl?: true
+  otherUrl?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -213,6 +231,9 @@ export type TeamGroupByOutputType = {
   specializations: runtime.JsonValue | null
   certifications: runtime.JsonValue | null
   areaOfInterest: string | null
+  linkedinUrl: string | null
+  shardaProfileUrl: string | null
+  otherUrl: string | null
   createdAt: Date
   updatedAt: Date
   _count: TeamCountAggregateOutputType | null
@@ -252,6 +273,9 @@ export type TeamWhereInput = {
   specializations?: Prisma.JsonNullableFilter<"Team">
   certifications?: Prisma.JsonNullableFilter<"Team">
   areaOfInterest?: Prisma.StringNullableFilter<"Team"> | string | null
+  linkedinUrl?: Prisma.StringNullableFilter<"Team"> | string | null
+  shardaProfileUrl?: Prisma.StringNullableFilter<"Team"> | string | null
+  otherUrl?: Prisma.StringNullableFilter<"Team"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Team"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Team"> | Date | string
 }
@@ -270,6 +294,9 @@ export type TeamOrderByWithRelationInput = {
   specializations?: Prisma.SortOrderInput | Prisma.SortOrder
   certifications?: Prisma.SortOrderInput | Prisma.SortOrder
   areaOfInterest?: Prisma.SortOrderInput | Prisma.SortOrder
+  linkedinUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  shardaProfileUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  otherUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _relevance?: Prisma.TeamOrderByRelevanceInput
@@ -292,6 +319,9 @@ export type TeamWhereUniqueInput = Prisma.AtLeast<{
   specializations?: Prisma.JsonNullableFilter<"Team">
   certifications?: Prisma.JsonNullableFilter<"Team">
   areaOfInterest?: Prisma.StringNullableFilter<"Team"> | string | null
+  linkedinUrl?: Prisma.StringNullableFilter<"Team"> | string | null
+  shardaProfileUrl?: Prisma.StringNullableFilter<"Team"> | string | null
+  otherUrl?: Prisma.StringNullableFilter<"Team"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Team"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Team"> | Date | string
 }, "id" | "email">
@@ -310,6 +340,9 @@ export type TeamOrderByWithAggregationInput = {
   specializations?: Prisma.SortOrderInput | Prisma.SortOrder
   certifications?: Prisma.SortOrderInput | Prisma.SortOrder
   areaOfInterest?: Prisma.SortOrderInput | Prisma.SortOrder
+  linkedinUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  shardaProfileUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  otherUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.TeamCountOrderByAggregateInput
@@ -334,6 +367,9 @@ export type TeamScalarWhereWithAggregatesInput = {
   specializations?: Prisma.JsonNullableWithAggregatesFilter<"Team">
   certifications?: Prisma.JsonNullableWithAggregatesFilter<"Team">
   areaOfInterest?: Prisma.StringNullableWithAggregatesFilter<"Team"> | string | null
+  linkedinUrl?: Prisma.StringNullableWithAggregatesFilter<"Team"> | string | null
+  shardaProfileUrl?: Prisma.StringNullableWithAggregatesFilter<"Team"> | string | null
+  otherUrl?: Prisma.StringNullableWithAggregatesFilter<"Team"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Team"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Team"> | Date | string
 }
@@ -352,6 +388,9 @@ export type TeamCreateInput = {
   specializations?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   certifications?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   areaOfInterest?: string | null
+  linkedinUrl?: string | null
+  shardaProfileUrl?: string | null
+  otherUrl?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -370,6 +409,9 @@ export type TeamUncheckedCreateInput = {
   specializations?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   certifications?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   areaOfInterest?: string | null
+  linkedinUrl?: string | null
+  shardaProfileUrl?: string | null
+  otherUrl?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -388,6 +430,9 @@ export type TeamUpdateInput = {
   specializations?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   certifications?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   areaOfInterest?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  linkedinUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shardaProfileUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -406,6 +451,9 @@ export type TeamUncheckedUpdateInput = {
   specializations?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   certifications?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   areaOfInterest?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  linkedinUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shardaProfileUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -424,6 +472,9 @@ export type TeamCreateManyInput = {
   specializations?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   certifications?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   areaOfInterest?: string | null
+  linkedinUrl?: string | null
+  shardaProfileUrl?: string | null
+  otherUrl?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -442,6 +493,9 @@ export type TeamUpdateManyMutationInput = {
   specializations?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   certifications?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   areaOfInterest?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  linkedinUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shardaProfileUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -460,6 +514,9 @@ export type TeamUncheckedUpdateManyInput = {
   specializations?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   certifications?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   areaOfInterest?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  linkedinUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shardaProfileUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -484,6 +541,9 @@ export type TeamCountOrderByAggregateInput = {
   specializations?: Prisma.SortOrder
   certifications?: Prisma.SortOrder
   areaOfInterest?: Prisma.SortOrder
+  linkedinUrl?: Prisma.SortOrder
+  shardaProfileUrl?: Prisma.SortOrder
+  otherUrl?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -500,6 +560,9 @@ export type TeamMaxOrderByAggregateInput = {
   email?: Prisma.SortOrder
   qualification?: Prisma.SortOrder
   areaOfInterest?: Prisma.SortOrder
+  linkedinUrl?: Prisma.SortOrder
+  shardaProfileUrl?: Prisma.SortOrder
+  otherUrl?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -516,6 +579,9 @@ export type TeamMinOrderByAggregateInput = {
   email?: Prisma.SortOrder
   qualification?: Prisma.SortOrder
   areaOfInterest?: Prisma.SortOrder
+  linkedinUrl?: Prisma.SortOrder
+  shardaProfileUrl?: Prisma.SortOrder
+  otherUrl?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -540,6 +606,9 @@ export type TeamSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   specializations?: boolean
   certifications?: boolean
   areaOfInterest?: boolean
+  linkedinUrl?: boolean
+  shardaProfileUrl?: boolean
+  otherUrl?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["team"]>
@@ -560,11 +629,14 @@ export type TeamSelectScalar = {
   specializations?: boolean
   certifications?: boolean
   areaOfInterest?: boolean
+  linkedinUrl?: boolean
+  shardaProfileUrl?: boolean
+  otherUrl?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type TeamOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "imageKey" | "category" | "name" | "designation" | "about" | "school" | "department" | "email" | "qualification" | "specializations" | "certifications" | "areaOfInterest" | "createdAt" | "updatedAt", ExtArgs["result"]["team"]>
+export type TeamOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "imageKey" | "category" | "name" | "designation" | "about" | "school" | "department" | "email" | "qualification" | "specializations" | "certifications" | "areaOfInterest" | "linkedinUrl" | "shardaProfileUrl" | "otherUrl" | "createdAt" | "updatedAt", ExtArgs["result"]["team"]>
 
 export type $TeamPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Team"
@@ -622,6 +694,18 @@ export type $TeamPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
      * Research areas or topics of interest.
      */
     areaOfInterest: string | null
+    /**
+     * LinkedIn profile URL.
+     */
+    linkedinUrl: string | null
+    /**
+     * Sharda University profile URL.
+     */
+    shardaProfileUrl: string | null
+    /**
+     * Additional social or academic profile URL.
+     */
+    otherUrl: string | null
     /**
      * Timestamp when the record was created.
      */
@@ -1012,6 +1096,9 @@ export interface TeamFieldRefs {
   readonly specializations: Prisma.FieldRef<"Team", 'Json'>
   readonly certifications: Prisma.FieldRef<"Team", 'Json'>
   readonly areaOfInterest: Prisma.FieldRef<"Team", 'String'>
+  readonly linkedinUrl: Prisma.FieldRef<"Team", 'String'>
+  readonly shardaProfileUrl: Prisma.FieldRef<"Team", 'String'>
+  readonly otherUrl: Prisma.FieldRef<"Team", 'String'>
   readonly createdAt: Prisma.FieldRef<"Team", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Team", 'DateTime'>
 }

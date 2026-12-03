@@ -1,6 +1,8 @@
 import React from "react";
 import Link from "next/link";
-import { TEAM_CATEGORY_LABELS } from "./team.config";
+import { resolveSafeWeblink } from "@/components/research/researchOutputUtils";
+import ShareProfileButton from "./ShareProfileButton";
+import { TEAM_PROFILE_LINK_ITEMS } from "./team.config";
 import type { TeamMemberProfileViewProps } from "./types";
 
 /**
@@ -12,9 +14,6 @@ import type { TeamMemberProfileViewProps } from "./types";
 export default function TeamMemberProfileView({
   member,
 }: TeamMemberProfileViewProps) {
-  const categoryLabel =
-    TEAM_CATEGORY_LABELS[member.category] ?? member.category;
-
   const attributeRows = [
     { label: "Designation", value: member.designation },
     { label: "Qualification", value: member.qualification },
@@ -25,6 +24,11 @@ export default function TeamMemberProfileView({
   ].filter((row): row is { label: string; value: string } =>
     Boolean(row.value && row.value.trim().length > 0)
   );
+
+  const profileLinks = TEAM_PROFILE_LINK_ITEMS.flatMap((item) => {
+    const href = resolveSafeWeblink(member[item.key]);
+    return href ? [{ key: item.key, label: item.label, href }] : [];
+  });
 
   return (
     <div className="space-y-6">
@@ -50,18 +54,24 @@ export default function TeamMemberProfileView({
             </div>
           )}
 
-          <div className="space-y-2">
-            <span className="inline-block rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-[#172554] dark:bg-blue-950/60 dark:text-blue-300">
-              {categoryLabel}
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 dark:text-zinc-50">
-              {member.name}
-            </h1>
-            {member.designation && (
-              <p className="text-sm sm:text-base font-medium text-zinc-600 dark:text-zinc-300">
-                {member.designation}
-              </p>
-            )}
+          <div className="flex-1 flex items-start justify-between gap-4">
+            <div className="space-y-1.5">
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 dark:text-zinc-50">
+                {member.name}
+              </h1>
+              {member.designation && (
+                <p className="text-sm sm:text-base font-medium text-zinc-600 dark:text-zinc-300">
+                  {member.designation}
+                </p>
+              )}
+            </div>
+
+            <ShareProfileButton
+              memberName={member.name}
+              profilePath={`/team/${member.id}`}
+              designation={member.designation}
+              showLabel
+            />
           </div>
         </div>
 
@@ -76,7 +86,7 @@ export default function TeamMemberProfileView({
           </div>
         )}
 
-        {attributeRows.length > 0 && (
+        {(attributeRows.length > 0 || profileLinks.length > 0) && (
           <dl className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-2xl bg-zinc-50/80 p-5 dark:bg-zinc-950/60">
             {attributeRows.map((row) => (
               <div key={row.label}>
@@ -97,6 +107,28 @@ export default function TeamMemberProfileView({
                 </dd>
               </div>
             ))}
+
+            {profileLinks.length > 0 && (
+              <div className="sm:col-span-2">
+                <dt className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                  Links
+                </dt>
+                <dd className="mt-1.5 flex flex-wrap gap-2">
+                  {profileLinks.map((link) => (
+                    <a
+                      key={`${member.id}-profile-link-${link.key}`}
+                      href={link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-full border border-blue-200/80 bg-blue-50/70 px-3 py-1 text-xs font-semibold text-[#172554] transition-colors hover:bg-blue-100 dark:border-blue-900/60 dark:bg-blue-950/60 dark:text-blue-300 dark:hover:bg-blue-950"
+                    >
+                      <span>{link.label}</span>
+                      <span aria-hidden="true">&#8599;</span>
+                    </a>
+                  ))}
+                </dd>
+              </div>
+            )}
           </dl>
         )}
 

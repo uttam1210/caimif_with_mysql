@@ -8,15 +8,33 @@ import type { ResearchDomainCardProps } from "./types";
  * ResearchDomainCard Subcomponent
  *
  * Responsibilities:
- * - Displays exclusively a ResearchDomain's cover image, title, and shortDescription.
- * - Uses Framer Motion interactive hover elevation.
+ * - Displays a ResearchDomain's cover image, title, and shortDescription on the Home page.
+ * - Uses Framer Motion interactive hover elevation and triggers `onSelect` on click/keyboard activation.
  */
-export default function ResearchDomainCard({ domain }: ResearchDomainCardProps) {
+export default function ResearchDomainCard({
+  domain,
+  onSelect,
+}: ResearchDomainCardProps) {
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+    if ((event.key === "Enter" || event.key === " ") && onSelect) {
+      event.preventDefault();
+      onSelect(domain);
+    }
+  };
+
   return (
     <motion.div
       whileHover={{ y: -5 }}
       transition={{ duration: 0.2, ease: "easeOut" }}
-      className="group relative flex w-full max-w-[280px] flex-col overflow-hidden rounded-3xl border border-zinc-200/80 bg-white shadow-xs hover:shadow-lg hover:border-blue-300 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-blue-700 transition-all duration-300"
+      role={onSelect ? "button" : undefined}
+      tabIndex={onSelect ? 0 : undefined}
+      onClick={onSelect ? () => onSelect(domain) : undefined}
+      onKeyDown={onSelect ? handleKeyDown : undefined}
+      className={`group relative flex w-full max-w-[280px] flex-col overflow-hidden rounded-3xl border border-zinc-200/80 bg-white shadow-xs hover:shadow-lg hover:border-blue-300 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-blue-700 transition-all duration-300 ${
+        onSelect
+          ? "cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-400"
+          : ""
+      }`}
     >
       {/* Cover Image */}
       <div className="relative h-48 w-full overflow-hidden border-b border-zinc-100 bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-800">

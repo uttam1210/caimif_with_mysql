@@ -50,7 +50,7 @@ export const eventController = {
     rawId: string
   ): Promise<NextResponse> {
     try {
-      await requireAdminRole(request, ["SecurityAdmin", "SubAdmin"]);
+      await requireAdminRole(request, ["SecurityAdmin"]);
       const id = parseEventId(rawId);
       const multipart = await parseMultipartWithMulter(request);
       const updated = await eventService.updateEvent(id, multipart);
@@ -65,7 +65,7 @@ export const eventController = {
     rawId: string
   ): Promise<NextResponse> {
     try {
-      await requireAdminRole(request, ["SecurityAdmin", "SubAdmin"]);
+      await requireAdminRole(request, ["SecurityAdmin"]);
       const id = parseEventId(rawId);
       await eventService.deleteEvent(id);
       return sendSuccess({ id }, "Event deleted successfully.");

@@ -16,6 +16,7 @@ export default function FeaturedResearchList({
   search,
   isLoading,
   loadError = null,
+  canManageRecords = true,
   onSearchChange,
   onPageChange,
   onEdit,
@@ -99,31 +100,35 @@ export default function FeaturedResearchList({
                     <p className="text-xs font-medium text-[#172554] dark:text-blue-300 break-words">
                       Author: {record.authorName}
                     </p>
-                    <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed break-words">
-                      {record.description.length > 220
-                        ? `${record.description.slice(0, 220)}...`
-                        : record.description}
-                    </p>
+                    {record.description && (
+                      <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed break-words">
+                        {record.description.length > 220
+                          ? `${record.description.slice(0, 220)}...`
+                          : record.description}
+                      </p>
+                    )}
                   </div>
                 </div>
 
-                {/* Actions: Edit and Delete */}
-                <div className="flex items-center justify-end gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => onEdit(record)}
-                    className="rounded-lg border border-blue-200/60 bg-blue-50/60 dark:border-blue-900/50 dark:bg-blue-950/40 px-3 py-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors cursor-pointer"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onDelete(record)}
-                    className="rounded-lg border border-red-200 bg-red-50/60 dark:border-red-900/50 dark:bg-red-950/40 px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors cursor-pointer"
-                  >
-                    Delete
-                  </button>
-                </div>
+                {/* Actions: Edit and Delete (Security Admin only) */}
+                {canManageRecords && (
+                  <div className="flex items-center justify-end gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => onEdit(record)}
+                      className="rounded-lg border border-blue-200/60 bg-blue-50/60 dark:border-blue-900/50 dark:bg-blue-950/40 px-3 py-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors cursor-pointer"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onDelete(record)}
+                      className="rounded-lg border border-red-200 bg-red-50/60 dark:border-red-900/50 dark:bg-red-950/40 px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors cursor-pointer"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                )}
               </article>
             ))}
           </div>

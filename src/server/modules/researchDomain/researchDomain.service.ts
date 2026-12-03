@@ -65,9 +65,13 @@ function normalizeCustomFields(raw: Prisma.JsonValue | null): CustomFieldValues 
 
 /**
  * Converts a Prisma `ResearchDomain` record into the API DTO shape,
- * exposing both the persisted S3 key (`imageKey`) and a readable URL (`imageUrl`).
+ * exposing both the persisted S3 key (`imageKey`), readable cover URL (`imageUrl`),
+ * and any resolved URLs for dynamic `file`-type custom fields (`customFileUrls`).
  */
-async function toDomainDto(record: ResearchDomain): Promise<ResearchDomainDto> {
+async function toDomainDto(
+  record: ResearchDomain,
+  fileFieldNames: ReadonlySet<string> = new Set()
+): Promise<ResearchDomainDto> {
   // Gracefully fall back if S3 credentials are absent so listing domains still succeeds
   let imageUrl: string | undefined;
   try {
@@ -80,6 +84,27 @@ async function toDomainDto(record: ResearchDomain): Promise<ResearchDomainDto> {
     );
   }
 
+  const customFields = normalizeCustomFields(record.customFields);
+  const customFileUrls: Record<string, string> = {};
+
+  for (const fieldName of fileFieldNames) {
+    const rawKey = customFields[fieldName];
+    if (typeof rawKey !== "string" || !rawKey.trim()) continue;
+    try {
+      const resolvedUrl = await resolveS3ReadUrl(rawKey);
+      if (resolvedUrl) {
+        customFileUrls[fieldName] = resolvedUrl;
+      }
+    } catch (error: unknown) {
+      console.warn(
+        "[ResearchDomainService] Unable to resolve custom S3 file URL:",
+        record.id,
+        fieldName,
+        error instanceof Error ? error.message : error
+      );
+    }
+  }
+
   return {
     id: record.id,
     title: record.title,
@@ -87,10 +112,26 @@ async function toDomainDto(record: ResearchDomain): Promise<ResearchDomainDto> {
     description: record.description,
     imageKey: record.image ?? undefined,
     imageUrl,
-    customFields: normalizeCustomFields(record.customFields),
+    customFields,
+    ...(Object.keys(customFileUrls).length > 0 ? { customFileUrls } : {}),
     createdAt: record.createdAt.toISOString(),
     updatedAt: record.updatedAt.toISOString(),
   };
+}
+
+/**
+ * Extracts active custom `file` field names (excluding the core `image` column).
+ */
+function extractCustomFileFieldNames(
+  fields: ReadonlyArray<Pick<ResearchDomainField, "name" | "type">>
+): Set<string> {
+  const names = new Set<string>();
+  for (const field of fields) {
+    if (field.type === "FILE" && field.name !== "image") {
+      names.add(field.name);
+    }
+  }
+  return names;
 }
 
 /**
@@ -207,8 +248,14 @@ export const researchDomainService = {
    * Lists all registered research domains ordered newest first.
    */
   async listDomains(): Promise<ResearchDomainDto[]> {
-    const domains = await researchDomainRepository.findAllDomains();
-    return Promise.all(domains.map((domain) => toDomainDto(domain)));
+    const [domains, fields] = await Promise.all([
+      researchDomainRepository.findAllDomains(),
+      researchDomainRepository.findAllFields(),
+    ]);
+    const fileFieldNames = extractCustomFileFieldNames(fields);
+    return Promise.all(
+      domains.map((domain) => toDomainDto(domain, fileFieldNames))
+    );
   },
 
   /**
@@ -244,7 +291,12 @@ export const researchDomainService = {
         customFields: customFields as Prisma.InputJsonValue,
       });
 
-      return toDomainDto(created);
+      const fileFieldNames = new Set(
+        activeFields
+          .filter((f) => f.type === "file" && f.name !== "image")
+          .map((f) => f.name)
+      );
+      return toDomainDto(created, fileFieldNames);
     } catch (error: unknown) {
       // Roll back S3 uploads if MySQL insertion fails (e.g. duplicate title)
       await Promise.all(uploadedS3Keys.map((key) => deleteFromS3(key)));
@@ -321,7 +373,12 @@ export const researchDomainService = {
       // Only remove replaced S3 objects after the database update succeeds
       await Promise.all(keysToCleanupAfterSave.map((key) => deleteFromS3(key)));
 
-      return toDomainDto(updated);
+      const fileFieldNames = new Set(
+        activeFields
+          .filter((f) => f.type === "file" && f.name !== "image")
+          .map((f) => f.name)
+      );
+      return toDomainDto(updated, fileFieldNames);
     } catch (error: unknown) {
       await Promise.all(newlyUploadedKeys.map((key) => deleteFromS3(key)));
 

@@ -1,5 +1,8 @@
-import React from "react";
+"use client";
+
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import GalleryLightboxModal from "./GalleryLightboxModal";
 import GalleryPhotoCard from "./GalleryPhotoCard";
 import type { GalleryAlbumDetailViewProps } from "./types";
 
@@ -7,11 +10,40 @@ import type { GalleryAlbumDetailViewProps } from "./types";
  * GalleryAlbumDetailView Component
  *
  * Displays a selected `Gallery` album's title, description, back link,
- * and responsive grid of all photographs inside `/gallery/[id]`.
+ * responsive grid of photographs inside `/gallery/[id]`, and an enlarged
+ * lightbox modal when any image is clicked.
  */
 export default function GalleryAlbumDetailView({
   album,
 }: GalleryAlbumDetailViewProps) {
+  const [selectedPhotoId, setSelectedPhotoId] = useState<string | null>(null);
+
+  const viewablePhotos = useMemo(
+    () => album.images.filter((photo) => Boolean(photo.imageUrl)),
+    [album.images]
+  );
+
+  const selectedIndex = useMemo(() => {
+    if (!selectedPhotoId) return -1;
+    return viewablePhotos.findIndex((photo) => photo.id === selectedPhotoId);
+  }, [selectedPhotoId, viewablePhotos]);
+
+  const selectedPhoto =
+    selectedIndex >= 0 ? viewablePhotos[selectedIndex] : null;
+
+  const handlePrevious = () => {
+    if (viewablePhotos.length <= 1 || selectedIndex < 0) return;
+    const prevIndex =
+      (selectedIndex - 1 + viewablePhotos.length) % viewablePhotos.length;
+    setSelectedPhotoId(viewablePhotos[prevIndex].id);
+  };
+
+  const handleNext = () => {
+    if (viewablePhotos.length <= 1 || selectedIndex < 0) return;
+    const nextIndex = (selectedIndex + 1) % viewablePhotos.length;
+    setSelectedPhotoId(viewablePhotos[nextIndex].id);
+  };
+
   return (
     <div className="space-y-8">
       <div>
@@ -53,10 +85,22 @@ export default function GalleryAlbumDetailView({
               key={photo.id}
               photo={photo}
               albumTitle={album.title}
+              onSelect={(clicked) => setSelectedPhotoId(clicked.id)}
             />
           ))}
         </div>
       )}
+
+      <GalleryLightboxModal
+        isOpen={Boolean(selectedPhoto)}
+        photo={selectedPhoto}
+        albumTitle={album.title}
+        currentIndex={selectedIndex}
+        totalCount={viewablePhotos.length}
+        onClose={() => setSelectedPhotoId(null)}
+        onPrevious={handlePrevious}
+        onNext={handleNext}
+      />
     </div>
   );
 }

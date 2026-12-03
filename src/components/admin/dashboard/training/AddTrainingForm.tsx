@@ -312,7 +312,7 @@ export default function AddTrainingForm({
                 Click to upload image
               </span>
               <span className="text-[10px] text-zinc-400 mt-0.5">
-                PNG, JPG, WebP, GIF supported (max 5 MB)
+                PNG, JPG, WebP, GIF supported (max 20 MB)
               </span>
               <input
                 id="training-image"

@@ -241,10 +241,15 @@ export default function GalleryView({
             search={albumSearch}
             isLoading={isLoadingAlbums}
             loadError={albumLoadError}
+            canManageRecords={userRole === "SecurityAdmin"}
             onSearchChange={updateAlbumSearch}
             onPageChange={goToAlbumPage}
-            onEdit={(album) => setEditingAlbum(album)}
-            onDelete={(album) => setAlbumToDelete(album)}
+            onEdit={(album) => {
+              if (userRole === "SecurityAdmin") setEditingAlbum(album);
+            }}
+            onDelete={(album) => {
+              if (userRole === "SecurityAdmin") setAlbumToDelete(album);
+            }}
           />
         ) : activeTab === "photos" ? (
           <PhotoList
@@ -255,11 +260,16 @@ export default function GalleryView({
             albumFilter={photoAlbumFilter}
             isLoading={isLoadingPhotos}
             loadError={photoLoadError}
+            canManageRecords={userRole === "SecurityAdmin"}
             onSearchChange={updatePhotoSearch}
             onAlbumFilterChange={updatePhotoAlbumFilter}
             onPageChange={goToPhotoPage}
-            onEdit={(photo) => setEditingPhoto(photo)}
-            onDelete={(photo) => setPhotoToDelete(photo)}
+            onEdit={(photo) => {
+              if (userRole === "SecurityAdmin") setEditingPhoto(photo);
+            }}
+            onDelete={(photo) => {
+              if (userRole === "SecurityAdmin") setPhotoToDelete(photo);
+            }}
           />
         ) : activeTab === "add-album" ? (
           <AddAlbumForm
@@ -290,14 +300,14 @@ export default function GalleryView({
 
       {/* Modals */}
       <EditAlbumModal
-        isOpen={editingAlbum !== null}
+        isOpen={userRole === "SecurityAdmin" && editingAlbum !== null}
         album={editingAlbum}
         onClose={() => setEditingAlbum(null)}
         onSave={handleSaveAlbum}
       />
 
       <EditPhotoModal
-        isOpen={editingPhoto !== null}
+        isOpen={userRole === "SecurityAdmin" && editingPhoto !== null}
         photo={editingPhoto}
         albums={allAlbums}
         onClose={() => setEditingPhoto(null)}
@@ -305,7 +315,7 @@ export default function GalleryView({
       />
 
       <DeleteConfirmModal
-        isOpen={albumToDelete !== null}
+        isOpen={userRole === "SecurityAdmin" && albumToDelete !== null}
         title="Delete Album"
         itemName={albumToDelete?.title ?? ""}
         description="This album and all photographs inside it will be permanently deleted."
@@ -317,7 +327,7 @@ export default function GalleryView({
       />
 
       <DeleteConfirmModal
-        isOpen={photoToDelete !== null}
+        isOpen={userRole === "SecurityAdmin" && photoToDelete !== null}
         title="Delete Photo"
         itemName={photoToDelete?.description || "Selected Photo"}
         description="This photograph will be permanently removed from the album."

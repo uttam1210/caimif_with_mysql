@@ -166,10 +166,15 @@ export default function FeaturedResearchView({
           search={search}
           isLoading={isLoading}
           loadError={loadError}
+          canManageRecords={userRole === "SecurityAdmin"}
           onSearchChange={updateSearch}
           onPageChange={goToPage}
-          onEdit={(record) => setEditingRecord(record)}
-          onDelete={(record) => setRecordToDelete(record)}
+          onEdit={(record) => {
+            if (userRole === "SecurityAdmin") setEditingRecord(record);
+          }}
+          onDelete={(record) => {
+            if (userRole === "SecurityAdmin") setRecordToDelete(record);
+          }}
         />
       ) : (
         <AddFeaturedResearchForm
@@ -185,7 +190,7 @@ export default function FeaturedResearchView({
 
       {/* Edit Featured Research Modal */}
       <EditFeaturedResearchModal
-        isOpen={editingRecord !== null}
+        isOpen={userRole === "SecurityAdmin" && editingRecord !== null}
         record={editingRecord}
         onClose={() => setEditingRecord(null)}
         onSave={handleSaveRecord}
@@ -193,7 +198,7 @@ export default function FeaturedResearchView({
 
       {/* Delete Confirmation Modal */}
       <DeleteConfirmModal
-        isOpen={recordToDelete !== null}
+        isOpen={userRole === "SecurityAdmin" && recordToDelete !== null}
         title="Delete Featured Research"
         itemName={recordToDelete?.title ?? ""}
         description="This featured research record will be removed permanently."

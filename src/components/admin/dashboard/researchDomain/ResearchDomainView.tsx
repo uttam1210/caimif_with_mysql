@@ -185,8 +185,13 @@ export default function ResearchDomainView({
           fields={fields}
           isLoading={isLoading}
           loadError={loadError}
-          onEdit={(domain) => setEditingDomain(domain)}
-          onDelete={handleRequestDeleteDomain}
+          canManageRecords={isSecurityAdmin}
+          onEdit={(domain) => {
+            if (isSecurityAdmin) setEditingDomain(domain);
+          }}
+          onDelete={(id) => {
+            if (isSecurityAdmin) handleRequestDeleteDomain(id);
+          }}
           onRegisterNew={() => setActiveTab("register")}
         />
       )}
@@ -220,7 +225,7 @@ export default function ResearchDomainView({
 
       {/* Decoupled Domain Edit Modal */}
       <EditDomainModal
-        isOpen={editingDomain !== null}
+        isOpen={isSecurityAdmin && editingDomain !== null}
         domain={editingDomain}
         fields={fields}
         onClose={() => setEditingDomain(null)}
@@ -229,7 +234,7 @@ export default function ResearchDomainView({
 
       {/* Delete Confirmation Dialog */}
       <DeleteConfirmModal
-        isOpen={domainToDelete !== null}
+        isOpen={isSecurityAdmin && domainToDelete !== null}
         title="Delete Research Domain"
         itemName={domainToDelete?.title ?? ""}
         description="This research domain record will be removed permanently."

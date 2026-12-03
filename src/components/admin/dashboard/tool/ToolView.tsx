@@ -234,11 +234,16 @@ export default function ToolView({
             categoryFilter={toolCategoryFilter}
             isLoading={isLoadingTools}
             loadError={toolLoadError}
+            canManageRecords={userRole === "SecurityAdmin"}
             onSearchChange={updateToolSearch}
             onCategoryFilterChange={updateToolCategoryFilter}
             onPageChange={goToToolPage}
-            onEdit={(tool) => setEditingTool(tool)}
-            onDelete={(tool) => setToolToDelete(tool)}
+            onEdit={(tool) => {
+              if (userRole === "SecurityAdmin") setEditingTool(tool);
+            }}
+            onDelete={(tool) => {
+              if (userRole === "SecurityAdmin") setToolToDelete(tool);
+            }}
           />
         ) : activeTab === "categories" ? (
           <ToolCategoryList
@@ -247,10 +252,15 @@ export default function ToolView({
             search={categorySearch}
             isLoading={isLoadingCategories}
             loadError={categoryLoadError}
+            canManageRecords={userRole === "SecurityAdmin"}
             onSearchChange={updateCategorySearch}
             onPageChange={goToCategoryPage}
-            onEdit={(category) => setEditingCategory(category)}
-            onDelete={(category) => setCategoryToDelete(category)}
+            onEdit={(category) => {
+              if (userRole === "SecurityAdmin") setEditingCategory(category);
+            }}
+            onDelete={(category) => {
+              if (userRole === "SecurityAdmin") setCategoryToDelete(category);
+            }}
           />
         ) : activeTab === "add-category" ? (
           <AddToolCategoryForm
@@ -281,14 +291,14 @@ export default function ToolView({
 
       {/* Modals */}
       <EditToolCategoryModal
-        isOpen={editingCategory !== null}
+        isOpen={userRole === "SecurityAdmin" && editingCategory !== null}
         category={editingCategory}
         onClose={() => setEditingCategory(null)}
         onSave={handleSaveCategory}
       />
 
       <EditToolModal
-        isOpen={editingTool !== null}
+        isOpen={userRole === "SecurityAdmin" && editingTool !== null}
         tool={editingTool}
         categories={allCategories}
         onClose={() => setEditingTool(null)}
@@ -296,7 +306,7 @@ export default function ToolView({
       />
 
       <DeleteConfirmModal
-        isOpen={categoryToDelete !== null}
+        isOpen={userRole === "SecurityAdmin" && categoryToDelete !== null}
         title="Delete Tool Category"
         itemName={categoryToDelete?.name ?? ""}
         description="Categories that still have assigned tools cannot be deleted until those tools are reassigned or removed."
@@ -308,7 +318,7 @@ export default function ToolView({
       />
 
       <DeleteConfirmModal
-        isOpen={toolToDelete !== null}
+        isOpen={userRole === "SecurityAdmin" && toolToDelete !== null}
         title="Delete Tool"
         itemName={toolToDelete?.title ?? ""}
         description="This tool record and its uploaded image asset will be permanently removed."

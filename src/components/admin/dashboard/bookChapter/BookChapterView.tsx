@@ -175,10 +175,15 @@ export default function BookChapterView({
           search={search}
           isLoading={isLoading}
           loadError={loadError}
+          canManageRecords={userRole === "SecurityAdmin"}
           onSearchChange={updateSearch}
           onPageChange={goToPage}
-          onEdit={(chapter) => setEditingChapter(chapter)}
-          onDelete={(chapter) => setChapterToDelete(chapter)}
+          onEdit={(chapter) => {
+            if (userRole === "SecurityAdmin") setEditingChapter(chapter);
+          }}
+          onDelete={(chapter) => {
+            if (userRole === "SecurityAdmin") setChapterToDelete(chapter);
+          }}
         />
       ) : activeTab === "add" ? (
         <AddBookChapterForm
@@ -198,7 +203,7 @@ export default function BookChapterView({
 
       {/* Edit Book Chapter Modal */}
       <EditBookChapterModal
-        isOpen={editingChapter !== null}
+        isOpen={userRole === "SecurityAdmin" && editingChapter !== null}
         bookChapter={editingChapter}
         onClose={() => setEditingChapter(null)}
         onSave={handleSaveChapter}
@@ -206,7 +211,7 @@ export default function BookChapterView({
 
       {/* Delete Confirmation Modal */}
       <DeleteConfirmModal
-        isOpen={chapterToDelete !== null}
+        isOpen={userRole === "SecurityAdmin" && chapterToDelete !== null}
         title="Delete Book Chapter"
         itemName={chapterToDelete?.chapterTitle ?? ""}
         description="This book chapter record will be removed permanently."

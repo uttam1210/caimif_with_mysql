@@ -17,6 +17,7 @@ export interface ResearchDomain {
   imageKey?: string;
   imageUrl?: string;
   customFields?: Record<string, string | number>;
+  customFileUrls?: Record<string, string>;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -160,6 +161,11 @@ export interface ResearchDomainListProps {
    * Error message when fetching research domains fails.
    */
   loadError?: string | null;
+
+  /**
+   * Controls visibility of Edit/Delete controls (restricted to Security Admin).
+   */
+  canManageRecords?: boolean;
 
   /**
    * Callback when the user clicks the Edit button for a domain.

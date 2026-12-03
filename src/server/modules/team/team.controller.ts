@@ -47,7 +47,7 @@ export const teamController = {
     rawId: string
   ): Promise<NextResponse> {
     try {
-      await requireAdminRole(request, ["SecurityAdmin", "SubAdmin"]);
+      await requireAdminRole(request, ["SecurityAdmin"]);
       const id = parseTeamId(rawId);
       const multipart = await parseMultipartWithMulter(request);
       const updated = await teamService.updateTeamMember(id, multipart);
@@ -62,7 +62,7 @@ export const teamController = {
     rawId: string
   ): Promise<NextResponse> {
     try {
-      await requireAdminRole(request, ["SecurityAdmin", "SubAdmin"]);
+      await requireAdminRole(request, ["SecurityAdmin"]);
       const id = parseTeamId(rawId);
       await teamService.deleteTeamMember(id);
       return sendSuccess({ id }, "Team member deleted successfully.");

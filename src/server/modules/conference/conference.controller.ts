@@ -69,7 +69,7 @@ export const conferenceController = {
     conferenceId: string
   ): Promise<NextResponse> {
     try {
-      await requireAdminRole(request, ["SecurityAdmin", "SubAdmin"]);
+      await requireAdminRole(request, ["SecurityAdmin"]);
       const body = await parseJsonBody(request);
       const validated = validateUpdateConferencePayload(body);
       const updated = await conferenceService.updateConference(
@@ -90,7 +90,7 @@ export const conferenceController = {
     conferenceId: string
   ): Promise<NextResponse> {
     try {
-      await requireAdminRole(request, ["SecurityAdmin", "SubAdmin"]);
+      await requireAdminRole(request, ["SecurityAdmin"]);
       await conferenceService.deleteConference(conferenceId);
       return sendSuccess(
         { id: conferenceId },

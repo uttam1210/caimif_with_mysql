@@ -64,7 +64,7 @@ export const collaborationController = {
     rawId: string
   ): Promise<NextResponse> {
     try {
-      await requireAdminRole(request, ["SecurityAdmin", "SubAdmin"]);
+      await requireAdminRole(request, ["SecurityAdmin"]);
       const id = parseCollaborationId(rawId);
       const body = await parseJsonBody(request);
       const validated = validateUpdateCollaborationPayload(body);
@@ -83,7 +83,7 @@ export const collaborationController = {
     rawId: string
   ): Promise<NextResponse> {
     try {
-      await requireAdminRole(request, ["SecurityAdmin", "SubAdmin"]);
+      await requireAdminRole(request, ["SecurityAdmin"]);
       const id = parseCollaborationId(rawId);
       await collaborationService.deleteCollaboration(id);
       return sendSuccess({ id }, "Collaboration deleted successfully.");

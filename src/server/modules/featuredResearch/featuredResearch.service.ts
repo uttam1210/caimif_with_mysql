@@ -99,12 +99,10 @@ export const featuredResearchService = {
 
     let uploadedImageKey = "";
     try {
-      if (validated.imageFile) {
-        uploadedImageKey = await uploadMulterFileToS3(
-          validated.imageFile,
-          FEATURED_RESEARCH_S3_KEY_PREFIX
-        );
-      }
+      uploadedImageKey = await uploadMulterFileToS3(
+        validated.imageFile,
+        FEATURED_RESEARCH_S3_KEY_PREFIX
+      );
 
       const created = await featuredResearchRepository.create({
         imageKey: uploadedImageKey,

@@ -1,6 +1,6 @@
 import React, { Suspense } from "react";
 import Link from "next/link";
-import ResearchDomainCard from "./ResearchDomainCard";
+import HomeResearchDomainsGridClient from "./HomeResearchDomainsGridClient";
 import { RESEARCH_DOMAIN_HEADER } from "./researchDomain.config";
 import { getHomeResearchDomains } from "./researchDomain.data";
 import type { ResearchDomainProps } from "./types";
@@ -36,13 +36,7 @@ async function ResearchDomainCards() {
     );
   }
 
-  return (
-    <div className="flex flex-wrap justify-center gap-6">
-      {items.map((domain) => (
-        <ResearchDomainCard key={domain.id} domain={domain} />
-      ))}
-    </div>
-  );
+  return <HomeResearchDomainsGridClient items={items} />;
 }
 
 /**
@@ -50,7 +44,7 @@ async function ResearchDomainCards() {
  *
  * Responsibilities:
  * - Renders the Research Thrust Areas section on the Home page.
- * - Delegates database fetching and the 6-card limit to `researchDomain.data.ts`.
+ * - Delegates database fetching and the 8-card limit to `researchDomain.data.ts`.
  * - Displays a "View More" button linking to `/research` directly above the cards.
  */
 export default function ResearchDomain({

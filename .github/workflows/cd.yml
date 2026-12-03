@@ -1,4 +1,3 @@
-
 name: CD Pipeline
 
 on:
@@ -15,13 +14,12 @@ on:
       environment:
         description: "Target deployment environment"
         required: true
-        default: "staging"
+        default: "production"
         type: choice
         options:
-          - staging
           - production
+          - staging
 
-# Never cancel an in-progress deployment.
 concurrency:
   group: cd-${{ inputs.environment || 'production' }}
   cancel-in-progress: false
@@ -30,14 +28,13 @@ permissions:
   contents: read
 
 env:
-  REGISTRY: docker.io
-  IMAGE_NAME: ${{ secrets.DOCKER_USERNAME }}/caimif
+  NODE_VERSION: "24"
+  NEXT_TELEMETRY_DISABLED: "1"
 
 jobs:
-  resolve-target:
+  prepare:
     name: Resolve Deployment Target
     runs-on: ubuntu-latest
-
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (
@@ -48,287 +45,241 @@ jobs:
       )
 
     outputs:
-      environment: ${{ steps.set-env.outputs.environment }}
-      version_tag: ${{ steps.version.outputs.version_tag }}
-      sha_tag: ${{ steps.version.outputs.sha_tag }}
-      source_sha: ${{ steps.set-env.outputs.source_sha }}
+      environment: ${{ steps.meta.outputs.environment }}
+      source_sha: ${{ steps.meta.outputs.source_sha }}
 
     steps:
       - name: Determine environment and source SHA
-        id: set-env
+        id: meta
         env:
           EVENT_NAME: ${{ github.event_name }}
-          REQUESTED_ENV: ${{ inputs.environment }}
-          MANUAL_REF: ${{ github.ref }}
+          INPUT_ENV: ${{ inputs.environment }}
           MANUAL_SHA: ${{ github.sha }}
           CI_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
-
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
-            if [ "$MANUAL_REF" != "refs/heads/main" ]; then
-              echo "Manual deployment must be initiated from main."
-              exit 1
-            fi
-
-            TARGET_ENV="$REQUESTED_ENV"
+            TARGET_ENV="$INPUT_ENV"
             SRC_SHA="$MANUAL_SHA"
           else
             TARGET_ENV="production"
             SRC_SHA="$CI_SHA"
           fi
-
           echo "environment=$TARGET_ENV" >> "$GITHUB_OUTPUT"
           echo "source_sha=$SRC_SHA" >> "$GITHUB_OUTPUT"
 
-      - name: Checkout verified commit for version metadata
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ steps.set-env.outputs.source_sha }}
-          fetch-depth: 1
-          fetch-tags: true
-
-      - name: Resolve image version and SHA tags
-        id: version
-        env:
-          SRC_SHA: ${{ steps.set-env.outputs.source_sha }}
-          RUN_NUMBER: ${{ github.run_number }}
-        run: |
-          set -euo pipefail
-
-          SHORT_SHA="${SRC_SHA:0:12}"
-          SHA_TAG="sha-$SHORT_SHA"
-
-          # Use an explicit version Git tag on this commit if present (e.g., v1.2.3);
-          # otherwise derive a monotonically increasing version from package.json + run number.
-          GIT_TAG=$(git tag --points-at HEAD 'v[0-9]*' | sort -V | tail -n 1 || true)
-
-          if [ -n "$GIT_TAG" ]; then
-            VERSION_TAG="$GIT_TAG"
-          else
-            PKG_VERSION=$(node -p "require('./package.json').version || '0.1.0'")
-            # Sanitize to a valid Docker tag (replace '+' build metadata if present).
-            SAFE_VERSION="${PKG_VERSION//+/-}"
-            VERSION_TAG="v${SAFE_VERSION}-${RUN_NUMBER}"
-          fi
-
-          echo "Resolved image version tag: $VERSION_TAG (SHA tag: $SHA_TAG)"
-          echo "version_tag=$VERSION_TAG" >> "$GITHUB_OUTPUT"
-          echo "sha_tag=$SHA_TAG" >> "$GITHUB_OUTPUT"
-
-  build-and-push:
-    name: Build & Push Docker Image
+  deploy:
+    name: Build, Migrate & Deploy via PM2
     runs-on: ubuntu-latest
-    needs: resolve-target
-
-    outputs:
-      image_ref: ${{ steps.image.outputs.image_ref }}
+    needs: prepare
+    environment:
+      name: ${{ needs.prepare.outputs.environment }}
+      url: ${{ vars.APP_PUBLIC_URL }}
 
     steps:
       - name: Checkout verified commit
         uses: actions/checkout@v4
         with:
-          ref: ${{ needs.resolve-target.outputs.source_sha }}
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Login to Docker Hub
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      - name: Extract Docker metadata tags
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          tags: |
-            type=raw,value=${{ needs.resolve-target.outputs.version_tag }}
-            type=raw,value=${{ needs.resolve-target.outputs.sha_tag }}
-            type=raw,value=latest,enable=${{ needs.resolve-target.outputs.environment == 'production' }}
-          labels: |
-            org.opencontainers.image.version=${{ needs.resolve-target.outputs.version_tag }}
-
-      - name: Build and push Docker image
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: ./Dockerfile
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-      - name: Set immutable image reference
-        id: image
-        env:
-          VERSION_TAG: ${{ needs.resolve-target.outputs.version_tag }}
-        run: |
-          echo "image_ref=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${VERSION_TAG}" >> "$GITHUB_OUTPUT"
-
-  migrate-database:
-    name: Run Prisma Database Migrations
-    runs-on: ubuntu-latest
-
-    needs:
-      - resolve-target
-      - build-and-push
-
-    environment: ${{ needs.resolve-target.outputs.environment }}
-
-    steps:
-      - name: Checkout verified commit
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.resolve-target.outputs.source_sha }}
+          ref: ${{ needs.prepare.outputs.source_sha }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "24"
-          cache: npm
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Build Next.js production bundle
+        env:
+          # Scoped dummy URL for prisma.config.ts during generate/build only.
+          DATABASE_URL: "mysql://build:build@localhost:3306/caimif"
+        run: |
+          set -euo pipefail
+          npm ci
+          npx prisma generate
+          npm run build
 
-      - name: Apply pending Prisma migrations
+          # Keep production dependencies plus the matching Prisma CLI for migrate deploy.
+          PRISMA_VER=$(node -p "require('./node_modules/@prisma/client/package.json').version")
+          npm prune --omit=dev
+          npm install --no-save --no-audit --no-fund "prisma@${PRISMA_VER}"
+
+          mkdir -p /tmp/caimif-bundle
+          cp -R package.json package-lock.json next.config.ts prisma.config.ts public .next prisma node_modules /tmp/caimif-bundle/
+
+      - name: Validate database secret
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: npx prisma migrate deploy
+        run: |
+          set -euo pipefail
+          if [ -z "$DATABASE_URL" ]; then
+            echo "ERROR: DATABASE_URL secret is not configured."
+            exit 1
+          fi
+          if ! printf '%s' "$DATABASE_URL" | grep -Eq '^(mysql|mariadb)://'; then
+            echo "ERROR: DATABASE_URL must start with mysql:// or mariadb://."
+            exit 1
+          fi
 
-  deploy-container:
-    name: Deploy to Target Host
-    runs-on: ubuntu-latest
-
-    needs:
-      - resolve-target
-      - build-and-push
-      - migrate-database
-
-    environment:
-      name: ${{ needs.resolve-target.outputs.environment }}
-      url: ${{ vars.APP_PUBLIC_URL }}
-
-    steps:
-      - name: Deploy container via SSH
-        uses: appleboy/ssh-action@v1.2.0
-
+      - name: Upload bundle & deploy over SSH
         env:
-          TARGET_ENV: ${{ needs.resolve-target.outputs.environment }}
-          DOCKERHUB_USERNAME: ${{ secrets.DOCKER_USERNAME }}
-          DOCKERHUB_READ_TOKEN: ${{ secrets.DOCKERHUB_READ_TOKEN }}
-          IMAGE_REF: ${{ needs.build-and-push.outputs.image_ref }}
+          TARGET_ENV: ${{ needs.prepare.outputs.environment }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || 22 }}
+          APP_PORT: ${{ vars.APP_PORT || '3000' }}
 
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           ACCESS_TOKEN_SECRET: ${{ secrets.ACCESS_TOKEN_SECRET }}
           REFRESH_TOKEN_SECRET: ${{ secrets.REFRESH_TOKEN_SECRET }}
 
           AWS_REGION: ${{ secrets.AWS_REGION }}
-          AWS_S3_BUCKET_NAME: ${{ secrets.AWS_S3_BUCKET_NAME }}
+          AWS_S3_BUCKET_NAME: ${{ secrets.AWS_S3_BUCKET_NAME || secrets.AWS_BUCKET_NAME }}
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          AWS_S3_PUBLIC_BASE_URL: ${{ secrets.AWS_S3_PUBLIC_BASE_URL }}
+          AWS_S3_UPLOAD_PATH: ${{ secrets.AWS_S3_UPLOAD_PATH }}
+          AWS_S3_PUBLIC_BASE_URL: ${{ secrets.AWS_S3_PUBLIC_BASE_URL || secrets.NEXT_PUBLIC_STORAGE_DOMAIN }}
+        run: |
+          set -euo pipefail
+          trap 'rm -f ~/.ssh/deploy_key; rm -rf /tmp/caimif-bundle' EXIT
 
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          port: ${{ secrets.DEPLOY_PORT || 22 }}
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
 
-          envs: TARGET_ENV,DOCKERHUB_USERNAME,DOCKERHUB_READ_TOKEN,IMAGE_REF,DATABASE_URL,ACCESS_TOKEN_SECRET,REFRESH_TOKEN_SECRET,AWS_REGION,AWS_S3_BUCKET_NAME,AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_S3_PUBLIC_BASE_URL
+          SSH_TARGET="${DEPLOY_USER}@${DEPLOY_HOST}"
+          SSH_ARGS=(-i ~/.ssh/deploy_key -p "${DEPLOY_PORT}" -o StrictHostKeyChecking=accept-new -o BatchMode=yes)
 
-          script: |
-            set -euo pipefail
+          REMOTE_BASE="/opt/caimif/${TARGET_ENV}"
+          REMOTE_STAGING="${REMOTE_BASE}/staging"
+          REMOTE_APP="${REMOTE_BASE}/app"
+          REMOTE_PREV="${REMOTE_BASE}/app_prev"
+          ENV_FILE="${REMOTE_BASE}/.env"
+          PM2_APP_NAME="caimif-${TARGET_ENV}"
 
-            echo "$DOCKERHUB_READ_TOKEN" | \
-              docker login docker.io \
-              -u "$DOCKERHUB_USERNAME" \
-              --password-stdin
+          # Prepare base directory and verify Node 24+ and PM2 on EC2 before uploading.
+          ssh "${SSH_ARGS[@]}" "$SSH_TARGET" "bash -s" -- "$REMOTE_BASE" "$REMOTE_STAGING" <<'PREP_EOF'
+          set -euo pipefail
+          REMOTE_BASE="$1"
+          REMOTE_STAGING="$2"
 
-            docker pull "$IMAGE_REF"
+          command -v node >/dev/null || { echo "ERROR: Node.js is not installed on EC2."; exit 1; }
+          command -v pm2 >/dev/null || { echo "ERROR: PM2 is not installed on EC2 (run: npm install -g pm2)."; exit 1; }
 
-            # Create protected runtime environment file.
-            ENV_FILE="/opt/caimif/.env.${TARGET_ENV}"
-
-            mkdir -p /opt/caimif
-            chmod 700 /opt/caimif
-
-            umask 077
-
-            printf '%s\n' \
-              "NODE_ENV=production" \
-              "DATABASE_URL=${DATABASE_URL}" \
-              "ACCESS_TOKEN_SECRET=${ACCESS_TOKEN_SECRET}" \
-              "REFRESH_TOKEN_SECRET=${REFRESH_TOKEN_SECRET}" \
-              "AWS_REGION=${AWS_REGION}" \
-              "AWS_S3_BUCKET_NAME=${AWS_S3_BUCKET_NAME}" \
-              "AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}" \
-              "AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}" \
-              "AWS_S3_PUBLIC_BASE_URL=${AWS_S3_PUBLIC_BASE_URL}" \
-              > "$ENV_FILE"
-
-            chmod 600 "$ENV_FILE"
-
-            CONTAINER_NAME="caimif_v1_${TARGET_ENV}"
-
-            # Capture the previous image for rollback.
-            OLD_IMAGE=$(docker inspect \
-              --format='{{.Config.Image}}' \
-              "$CONTAINER_NAME" 2>/dev/null || true)
-
-            # Replace the running container.
-            docker stop "$CONTAINER_NAME" 2>/dev/null || true
-            docker rm "$CONTAINER_NAME" 2>/dev/null || true
-
-            docker run -d \
-              --name "$CONTAINER_NAME" \
-              --restart unless-stopped \
-              -p 3000:3000 \
-              --env-file "$ENV_FILE" \
-              "$IMAGE_REF"
-
-            # Wait for Docker HEALTHCHECK.
-            STATUS="starting"
-
-            for i in $(seq 1 12); do
-              STATUS=$(docker inspect \
-                --format='{{if .State.Health}}{{.State.Health.Status}}{{else}}missing{{end}}' \
-                "$CONTAINER_NAME" 2>/dev/null || echo "starting")
-
-              if [ "$STATUS" = "healthy" ]; then
-                echo "Deployment successful: $IMAGE_REF"
-
-                docker image prune -f >/dev/null 2>&1 || true
-                exit 0
-              fi
-
-              if [ "$STATUS" = "unhealthy" ] || [ "$STATUS" = "missing" ]; then
-                break
-              fi
-
-              sleep 5
-            done
-
-            echo "Health check failed: $STATUS"
-            echo "Starting rollback..."
-
-            docker stop "$CONTAINER_NAME" 2>/dev/null || true
-            docker rm "$CONTAINER_NAME" 2>/dev/null || true
-
-            if [ -n "$OLD_IMAGE" ]; then
-              docker run -d \
-                --name "$CONTAINER_NAME" \
-                --restart unless-stopped \
-                -p 3000:3000 \
-                --env-file "$ENV_FILE" \
-                "$OLD_IMAGE"
-
-              echo "Previous image restored: $OLD_IMAGE"
-            else
-              echo "No previous image available for rollback."
-            fi
-
+          NODE_MAJOR=$(node -p "process.versions.node.split('.')[0]")
+          if [ "$NODE_MAJOR" -lt 24 ]; then
+            echo "ERROR: Node.js 24+ is required (found $(node -v))."
             exit 1
+          fi
+
+          if [ ! -d "$REMOTE_BASE" ]; then
+            mkdir -p "$REMOTE_BASE" 2>/dev/null || {
+              sudo -n mkdir -p "$REMOTE_BASE"
+              sudo -n chown -R "$(id -u):$(id -g)" "$REMOTE_BASE"
+            }
+          fi
+          chmod 700 "$REMOTE_BASE"
+          rm -rf "$REMOTE_STAGING"
+          mkdir -p "$REMOTE_STAGING"
+          PREP_EOF
+
+          # Upload built artifact into staging directory (uses rsync when installed, tar fallback otherwise).
+          if ssh "${SSH_ARGS[@]}" "$SSH_TARGET" "command -v rsync >/dev/null 2>&1"; then
+            rsync -az --delete \
+              -e "ssh -i ~/.ssh/deploy_key -p ${DEPLOY_PORT} -o StrictHostKeyChecking=accept-new -o BatchMode=yes" \
+              /tmp/caimif-bundle/ "${SSH_TARGET}:${REMOTE_STAGING}/"
+          else
+            tar -C /tmp/caimif-bundle -czf - . | \
+              ssh "${SSH_ARGS[@]}" "$SSH_TARGET" "tar -xzf - -C '${REMOTE_STAGING}'"
+          fi
+
+          # Write protected runtime .env locally and push via SSH stdin (avoids secret exposure in CLI args).
+          umask 077
+          printf '%s\n' \
+            "NODE_ENV=production" \
+            "PORT=${APP_PORT}" \
+            "HOSTNAME=0.0.0.0" \
+            "NEXT_TELEMETRY_DISABLED=1" \
+            "DATABASE_URL=${DATABASE_URL}" \
+            "ACCESS_TOKEN_SECRET=${ACCESS_TOKEN_SECRET}" \
+            "REFRESH_TOKEN_SECRET=${REFRESH_TOKEN_SECRET}" \
+            "AWS_REGION=${AWS_REGION}" \
+            "AWS_S3_BUCKET_NAME=${AWS_S3_BUCKET_NAME}" \
+            "AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}" \
+            "AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}" \
+            "AWS_S3_UPLOAD_PATH=${AWS_S3_UPLOAD_PATH:-}" \
+            "AWS_S3_PUBLIC_BASE_URL=${AWS_S3_PUBLIC_BASE_URL:-}" \
+            | ssh "${SSH_ARGS[@]}" "$SSH_TARGET" "umask 077 && cat > '${ENV_FILE}' && chmod 600 '${ENV_FILE}'"
+
+          # Stop running PM2 app -> swap release -> migrate database -> start PM2 app & verify HTTP health.
+          ssh "${SSH_ARGS[@]}" "$SSH_TARGET" "bash -s" -- \
+            "$REMOTE_STAGING" "$REMOTE_APP" "$REMOTE_PREV" "$ENV_FILE" "$PM2_APP_NAME" "$APP_PORT" <<'DEPLOY_EOF'
+          set -euo pipefail
+          REMOTE_STAGING="$1"
+          REMOTE_APP="$2"
+          REMOTE_PREV="$3"
+          ENV_FILE="$4"
+          PM2_APP_NAME="$5"
+          APP_PORT="$6"
+
+          start_pm2() {
+            cd "$REMOTE_APP"
+            if pm2 describe "$PM2_APP_NAME" >/dev/null 2>&1; then
+              pm2 restart "$PM2_APP_NAME" --update-env
+            else
+              NODE_ENV=production PORT="$APP_PORT" HOSTNAME=0.0.0.0 \
+                pm2 start node_modules/next/dist/bin/next \
+                --name "$PM2_APP_NAME" \
+                --cwd "$REMOTE_APP" \
+                -- start -H 0.0.0.0 -p "$APP_PORT"
+            fi
+            pm2 save >/dev/null 2>&1 || true
+          }
+
+          rollback() {
+            echo "Deployment failed. Attempting rollback..."
+            pm2 stop "$PM2_APP_NAME" 2>/dev/null || true
+            if [ -d "$REMOTE_PREV" ]; then
+              rm -rf "$REMOTE_APP"
+              mv "$REMOTE_PREV" "$REMOTE_APP"
+              ln -sfn "$ENV_FILE" "${REMOTE_APP}/.env"
+              start_pm2 || true
+              echo "Previous release restored."
+            fi
+            exit 1
+          }
+
+          # 1. Stop running app before database migrations.
+          pm2 stop "$PM2_APP_NAME" 2>/dev/null || true
+
+          # 2. Swap staged release into active directory while preserving rollback copy.
+          rm -rf "$REMOTE_PREV"
+          if [ -d "$REMOTE_APP" ]; then
+            mv "$REMOTE_APP" "$REMOTE_PREV"
+          fi
+          mv "$REMOTE_STAGING" "$REMOTE_APP"
+          ln -sfn "$ENV_FILE" "${REMOTE_APP}/.env"
+
+          # 3. Apply pending Prisma migrations (prisma.config.ts loads .env via dotenv).
+          echo "Applying pending Prisma migrations..."
+          cd "$REMOTE_APP"
+          if ! CHECKPOINT_DISABLE=1 node node_modules/prisma/build/index.js migrate deploy; then
+            rollback
+          fi
+
+          # 4. Start updated Next.js server with PM2.
+          start_pm2
+
+          # 5. Verify local HTTP health (up to 30s).
+          for i in $(seq 1 15); do
+            if node -e "fetch('http://127.0.0.1:${APP_PORT}/').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"; then
+              echo "Deployment successful on port ${APP_PORT} (PM2: ${PM2_APP_NAME})."
+              rm -rf "$REMOTE_PREV"
+              exit 0
+            fi
+            sleep 2
+          done
+
+          pm2 logs "$PM2_APP_NAME" --lines 40 --nostream || true
+          rollback
+          DEPLOY_EOF

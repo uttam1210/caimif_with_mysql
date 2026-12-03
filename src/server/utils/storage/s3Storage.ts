@@ -11,13 +11,22 @@ import { ValidationError } from "@/server/utils/errors/AppError";
 
 const S3_KEY_PREFIX = "research-domains/";
 const PRESIGNED_URL_TTL_SECONDS = 3600;
+const MAX_PRISMA_VARCHAR_KEY_LENGTH = 191;
 
 /**
- * Sanitizes an uploaded filename so generated S3 keys are URL-safe and collision-free.
+ * Sanitizes an uploaded filename and bounds its length (preserving extension)
+ * so generated S3 keys remain URL-safe and fit `VARCHAR(191)` DB columns.
  */
-function sanitizeFilename(originalName: string): string {
-  const baseName = path.basename(originalName).replace(/[^a-zA-Z0-9._-]/g, "_");
-  return baseName.slice(0, 80) || "asset";
+function sanitizeFilename(originalName: string, maxLength = 80): string {
+  const safeLimit = Math.max(8, maxLength);
+  const rawBase = path.basename(originalName).replace(/[^a-zA-Z0-9._-]/g, "_");
+  if (!rawBase) return "asset";
+  if (rawBase.length <= safeLimit) return rawBase;
+
+  const ext = path.extname(rawBase).slice(0, 12);
+  const stemBudget = Math.max(1, safeLimit - ext.length);
+  const stem = rawBase.slice(0, rawBase.length - ext.length).slice(0, stemBudget);
+  return `${stem}${ext}`;
 }
 
 /**
@@ -32,11 +41,24 @@ export async function uploadMulterFileToS3(
     throw new ValidationError(`Uploaded file "${file.originalname}" is empty.`);
   }
 
-  const { bucketName } = getS3Config();
+  const { bucketName, uploadBasePath } = getS3Config();
   const s3Client = getS3Client();
-  const normalizedPrefix = keyPrefix.endsWith("/") ? keyPrefix : `${keyPrefix}/`;
-  const objectKey = `${normalizedPrefix}${randomUUID()}-${sanitizeFilename(
-    file.originalname
+  const cleanPrefix = keyPrefix.replace(/^\/+/, "");
+  const normalizedPrefix = cleanPrefix.endsWith("/")
+    ? cleanPrefix
+    : `${cleanPrefix}/`;
+  const scopedPrefix =
+    uploadBasePath && !normalizedPrefix.startsWith(`${uploadBasePath}/`)
+      ? `${uploadBasePath}/${normalizedPrefix}`
+      : normalizedPrefix;
+  const uuidPrefix = `${randomUUID()}-`;
+  const remainingBudget = Math.min(
+    80,
+    Math.max(12, MAX_PRISMA_VARCHAR_KEY_LENGTH - scopedPrefix.length - uuidPrefix.length)
+  );
+  const objectKey = `${scopedPrefix}${uuidPrefix}${sanitizeFilename(
+    file.originalname,
+    remainingBudget
   )}`;
 
   await s3Client.send(
@@ -94,7 +116,7 @@ export async function resolveS3ReadUrl(
   const { bucketName, publicBaseUrl } = getS3Config();
   if (publicBaseUrl) {
     const normalizedBase = publicBaseUrl.replace(/\/+$/, "");
-    return `${normalizedBase}/${storedKey}`;
+    return `${normalizedBase}/${storedKey.replace(/^\/+/, "")}`;
   }
 
   const s3Client = getS3Client();

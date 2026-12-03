@@ -49,6 +49,7 @@ export interface EventListProps {
   search: string;
   isLoading: boolean;
   loadError?: string | null;
+  canManageRecords?: boolean;
   onSearchChange: (value: string) => void;
   onPageChange: (nextPage: number) => void;
   onEdit: (event: EventRecord) => void;

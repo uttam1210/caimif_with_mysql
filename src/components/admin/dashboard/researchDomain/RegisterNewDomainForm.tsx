@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { authenticatedFetch } from "@/lib/api/authFetch";
 import type {
   DomainFieldDefinition,
   RegisterNewDomainFormProps,
@@ -131,7 +132,7 @@ export default function RegisterNewDomainForm({
       if (onSubmitDomain) {
         createdDomain = await onSubmitDomain(payload);
       } else if (endpoint && endpoint !== "#") {
-        const res = await fetch(endpoint, {
+        const res = await authenticatedFetch(endpoint, {
           method: "POST",
           body: payload,
         });

@@ -161,10 +161,15 @@ export default function TrainingView({
           search={search}
           isLoading={isLoading}
           loadError={loadError}
+          canManageRecords={userRole === "SecurityAdmin"}
           onSearchChange={updateSearch}
           onPageChange={goToPage}
-          onEdit={(training) => setEditingTraining(training)}
-          onDelete={(training) => setTrainingToDelete(training)}
+          onEdit={(training) => {
+            if (userRole === "SecurityAdmin") setEditingTraining(training);
+          }}
+          onDelete={(training) => {
+            if (userRole === "SecurityAdmin") setTrainingToDelete(training);
+          }}
         />
       ) : (
         <AddTrainingForm
@@ -180,7 +185,7 @@ export default function TrainingView({
 
       {/* Edit Training Modal */}
       <EditTrainingModal
-        isOpen={editingTraining !== null}
+        isOpen={userRole === "SecurityAdmin" && editingTraining !== null}
         training={editingTraining}
         onClose={() => setEditingTraining(null)}
         onSave={handleSaveTraining}
@@ -188,7 +193,7 @@ export default function TrainingView({
 
       {/* Delete Confirmation Modal */}
       <DeleteConfirmModal
-        isOpen={trainingToDelete !== null}
+        isOpen={userRole === "SecurityAdmin" && trainingToDelete !== null}
         title="Delete Training"
         itemName={trainingToDelete?.title ?? ""}
         description="This training record will be removed permanently."

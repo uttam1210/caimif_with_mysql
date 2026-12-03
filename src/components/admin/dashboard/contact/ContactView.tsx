@@ -141,15 +141,18 @@ export default function ContactView({
         search={search}
         isLoading={isLoading}
         loadError={loadError}
+        canManageRecords={userRole === "SecurityAdmin"}
         onSearchChange={updateSearch}
         onPageChange={goToPage}
         onRefresh={refreshInquiries}
-        onDelete={(inquiry) => setInquiryToDelete(inquiry)}
+        onDelete={(inquiry) => {
+          if (userRole === "SecurityAdmin") setInquiryToDelete(inquiry);
+        }}
       />
 
       {/* Delete Confirmation Modal */}
       <DeleteConfirmModal
-        isOpen={inquiryToDelete !== null}
+        isOpen={userRole === "SecurityAdmin" && inquiryToDelete !== null}
         title="Delete Contact Message"
         itemName={inquiryToDelete?.subject ?? ""}
         description="This contact inquiry record will be deleted permanently."

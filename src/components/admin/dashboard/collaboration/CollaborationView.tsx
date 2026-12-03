@@ -170,10 +170,15 @@ export default function CollaborationView({
           search={search}
           isLoading={isLoading}
           loadError={loadError}
+          canManageRecords={userRole === "SecurityAdmin"}
           onSearchChange={updateSearch}
           onPageChange={goToPage}
-          onEdit={(record) => setEditingRecord(record)}
-          onDelete={(record) => setRecordToDelete(record)}
+          onEdit={(record) => {
+            if (userRole === "SecurityAdmin") setEditingRecord(record);
+          }}
+          onDelete={(record) => {
+            if (userRole === "SecurityAdmin") setRecordToDelete(record);
+          }}
         />
       ) : (
         <AddCollaborationForm
@@ -190,7 +195,7 @@ export default function CollaborationView({
 
       {/* Edit Modal */}
       <EditCollaborationModal
-        isOpen={editingRecord !== null}
+        isOpen={userRole === "SecurityAdmin" && editingRecord !== null}
         record={editingRecord}
         onClose={() => setEditingRecord(null)}
         onSave={handleSaveRecord}
@@ -198,7 +203,7 @@ export default function CollaborationView({
 
       {/* Delete Confirmation Modal */}
       <DeleteConfirmModal
-        isOpen={recordToDelete !== null}
+        isOpen={userRole === "SecurityAdmin" && recordToDelete !== null}
         title="Delete Collaboration"
         itemName={
           recordToDelete

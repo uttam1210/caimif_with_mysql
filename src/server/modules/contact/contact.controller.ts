@@ -56,7 +56,7 @@ export const contactController = {
     rawId: string
   ): Promise<NextResponse> {
     try {
-      await requireAdminRole(request, ["SecurityAdmin", "SubAdmin"]);
+      await requireAdminRole(request, ["SecurityAdmin"]);
       const id = parseContactInquiryId(rawId);
       await contactService.deleteInquiry(id);
       return sendSuccess({ id }, "Contact inquiry deleted successfully.");

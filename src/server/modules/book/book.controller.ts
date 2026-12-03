@@ -59,7 +59,7 @@ export const bookController = {
     bookId: string
   ): Promise<NextResponse> {
     try {
-      await requireAdminRole(request, ["SecurityAdmin", "SubAdmin"]);
+      await requireAdminRole(request, ["SecurityAdmin"]);
       const body = await parseJsonBody(request);
       const validated = validateUpdateBookPayload(body);
       const updated = await bookService.updateBook(bookId, validated);
@@ -74,7 +74,7 @@ export const bookController = {
     bookId: string
   ): Promise<NextResponse> {
     try {
-      await requireAdminRole(request, ["SecurityAdmin", "SubAdmin"]);
+      await requireAdminRole(request, ["SecurityAdmin"]);
       await bookService.deleteBook(bookId);
       return sendSuccess({ id: bookId }, "Book publication deleted successfully.");
     } catch (error) {

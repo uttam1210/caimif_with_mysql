@@ -69,7 +69,7 @@ export const bookChapterController = {
     bookChapterId: string
   ): Promise<NextResponse> {
     try {
-      await requireAdminRole(request, ["SecurityAdmin", "SubAdmin"]);
+      await requireAdminRole(request, ["SecurityAdmin"]);
       const body = await parseJsonBody(request);
       const validated = validateUpdateBookChapterPayload(body);
       const updated = await bookChapterService.updateBookChapter(
@@ -90,7 +90,7 @@ export const bookChapterController = {
     bookChapterId: string
   ): Promise<NextResponse> {
     try {
-      await requireAdminRole(request, ["SecurityAdmin", "SubAdmin"]);
+      await requireAdminRole(request, ["SecurityAdmin"]);
       await bookChapterService.deleteBookChapter(bookChapterId);
       return sendSuccess(
         { id: bookChapterId },

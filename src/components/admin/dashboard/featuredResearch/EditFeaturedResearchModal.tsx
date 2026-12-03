@@ -80,18 +80,18 @@ function EditFeaturedResearchFormInner({
     if (cleanAuthorName) {
       payload.append("authorName", cleanAuthorName);
     }
-    if (cleanDescription) {
+    if (cleanDescription !== record.description) {
       payload.append("description", cleanDescription);
     }
     if (selectedFile) {
       payload.append("image", selectedFile);
     }
 
-    // Preserve existing values if all editable fields were cleared without selecting an image
+    // Preserve existing values if all editable fields are unchanged without selecting an image
     if (
       !cleanTitle &&
       !cleanAuthorName &&
-      !cleanDescription &&
+      cleanDescription === record.description &&
       !selectedFile
     ) {
       payload.append("title", record.title);

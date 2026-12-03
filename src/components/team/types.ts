@@ -41,3 +41,10 @@ export interface TeamMembersGridClientProps {
 export interface TeamMemberProfileViewProps {
   member: TeamDto;
 }
+
+export type TeamProfileLinkKey = "linkedinUrl" | "shardaProfileUrl" | "otherUrl";
+
+export interface TeamProfileLinkItem {
+  key: TeamProfileLinkKey;
+  label: string;
+}

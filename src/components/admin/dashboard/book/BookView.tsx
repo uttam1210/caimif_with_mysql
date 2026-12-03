@@ -171,10 +171,15 @@ export default function BookView({
           search={search}
           isLoading={isLoading}
           loadError={loadError}
+          canManageRecords={userRole === "SecurityAdmin"}
           onSearchChange={updateSearch}
           onPageChange={goToPage}
-          onEdit={(book) => setEditingBook(book)}
-          onDelete={(book) => setBookToDelete(book)}
+          onEdit={(book) => {
+            if (userRole === "SecurityAdmin") setEditingBook(book);
+          }}
+          onDelete={(book) => {
+            if (userRole === "SecurityAdmin") setBookToDelete(book);
+          }}
         />
       ) : activeTab === "add" ? (
         <AddBookForm
@@ -192,7 +197,7 @@ export default function BookView({
 
       {/* Edit Book Modal */}
       <EditBookModal
-        isOpen={editingBook !== null}
+        isOpen={userRole === "SecurityAdmin" && editingBook !== null}
         book={editingBook}
         onClose={() => setEditingBook(null)}
         onSave={handleSaveBook}
@@ -200,7 +205,7 @@ export default function BookView({
 
       {/* Delete Confirmation Modal */}
       <DeleteConfirmModal
-        isOpen={bookToDelete !== null}
+        isOpen={userRole === "SecurityAdmin" && bookToDelete !== null}
         title="Delete Book"
         itemName={bookToDelete?.title ?? ""}
         description="This book record will be removed permanently."

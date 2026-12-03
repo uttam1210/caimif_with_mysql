@@ -94,7 +94,7 @@ export const toolController = {
     rawId: string
   ): Promise<NextResponse> {
     try {
-      await requireAdminRole(request, ["SecurityAdmin", "SubAdmin"]);
+      await requireAdminRole(request, ["SecurityAdmin"]);
       const id = parseToolEntityId(rawId, "Tool type ID");
       const body = await parseJsonBody(request);
       const validated = validateUpdateToolTypePayload(body);
@@ -110,7 +110,7 @@ export const toolController = {
     rawId: string
   ): Promise<NextResponse> {
     try {
-      await requireAdminRole(request, ["SecurityAdmin", "SubAdmin"]);
+      await requireAdminRole(request, ["SecurityAdmin"]);
       const id = parseToolEntityId(rawId, "Tool type ID");
       await toolService.deleteToolType(id);
       return sendSuccess({ id }, "Tool type deleted successfully.");
@@ -155,7 +155,7 @@ export const toolController = {
     rawId: string
   ): Promise<NextResponse> {
     try {
-      await requireAdminRole(request, ["SecurityAdmin", "SubAdmin"]);
+      await requireAdminRole(request, ["SecurityAdmin"]);
       const id = parseToolEntityId(rawId, "Tool ID");
       const payload = await parseToolRequestPayload(request);
       const updated = await toolService.updateTool(id, payload);
@@ -170,7 +170,7 @@ export const toolController = {
     rawId: string
   ): Promise<NextResponse> {
     try {
-      await requireAdminRole(request, ["SecurityAdmin", "SubAdmin"]);
+      await requireAdminRole(request, ["SecurityAdmin"]);
       const id = parseToolEntityId(rawId, "Tool ID");
       await toolService.deleteTool(id);
       return sendSuccess({ id }, "Tool deleted successfully.");

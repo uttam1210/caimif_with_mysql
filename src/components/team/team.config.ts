@@ -3,6 +3,7 @@ import type {
   TeamCardTabItem,
   TeamCategoryFilterOption,
   TeamCategorySectionConfig,
+  TeamProfileLinkItem,
 } from "./types";
 
 /**
@@ -42,4 +43,10 @@ export const TEAM_CARD_TABS: TeamCardTabItem[] = [
   { key: "profile", label: "Profile" },
   { key: "interests", label: "Area of Interest" },
   { key: "qualifications", label: "Qualifications" },
+];
+
+export const TEAM_PROFILE_LINK_ITEMS: TeamProfileLinkItem[] = [
+  { key: "linkedinUrl", label: "LinkedIn" },
+  { key: "shardaProfileUrl", label: "Sharda Profile" },
+  { key: "otherUrl", label: "Other Link" },
 ];

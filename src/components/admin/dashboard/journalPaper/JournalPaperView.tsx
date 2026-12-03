@@ -173,10 +173,15 @@ export default function JournalPaperView({
           search={search}
           isLoading={isLoading}
           loadError={loadError}
+          canManageRecords={userRole === "SecurityAdmin"}
           onSearchChange={updateSearch}
           onPageChange={goToPage}
-          onEdit={(paper) => setEditingPaper(paper)}
-          onDelete={(paper) => setPaperToDelete(paper)}
+          onEdit={(paper) => {
+            if (userRole === "SecurityAdmin") setEditingPaper(paper);
+          }}
+          onDelete={(paper) => {
+            if (userRole === "SecurityAdmin") setPaperToDelete(paper);
+          }}
         />
       )}
 
@@ -198,7 +203,7 @@ export default function JournalPaperView({
 
       {/* Edit Journal Paper Modal */}
       <EditJournalPaperModal
-        isOpen={editingPaper !== null}
+        isOpen={userRole === "SecurityAdmin" && editingPaper !== null}
         paper={editingPaper}
         onClose={() => setEditingPaper(null)}
         onSave={handleSavePaper}
@@ -206,7 +211,7 @@ export default function JournalPaperView({
 
       {/* Delete Confirmation Modal */}
       <DeleteConfirmModal
-        isOpen={paperToDelete !== null}
+        isOpen={userRole === "SecurityAdmin" && paperToDelete !== null}
         title="Delete Journal Paper"
         itemName={paperToDelete?.title ?? ""}
         description="This journal paper record will be removed permanently."

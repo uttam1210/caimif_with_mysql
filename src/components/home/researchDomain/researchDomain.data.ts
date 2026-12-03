@@ -5,7 +5,7 @@ import type { HomeResearchDomainItem } from "./types";
 /**
  * Maximum number of ResearchDomain cards displayed on the Home page.
  */
-export const MAX_HOME_RESEARCH_DOMAINS = 6;
+export const MAX_HOME_RESEARCH_DOMAINS = 8;
 
 export interface HomeResearchDomainsResult {
   items: HomeResearchDomainItem[];
@@ -31,6 +31,7 @@ export async function getHomeResearchDomains(
         id: domain.id,
         title: domain.title,
         shortDescription: domain.shortDescription,
+        description: domain.description,
         imageUrl: domain.imageUrl,
       }));
 

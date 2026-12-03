@@ -53,6 +53,7 @@ export interface AlbumListProps {
   search: string;
   isLoading: boolean;
   loadError?: string | null;
+  canManageRecords?: boolean;
   onSearchChange: (value: string) => void;
   onPageChange: (nextPage: number) => void;
   onEdit: (album: GalleryAlbumRecord) => void;
@@ -67,6 +68,7 @@ export interface PhotoListProps {
   albumFilter: string;
   isLoading: boolean;
   loadError?: string | null;
+  canManageRecords?: boolean;
   onSearchChange: (value: string) => void;
   onAlbumFilterChange: (galleryId: string) => void;
   onPageChange: (nextPage: number) => void;

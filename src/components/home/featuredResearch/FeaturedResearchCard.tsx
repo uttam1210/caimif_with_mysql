@@ -131,9 +131,11 @@ export default function FeaturedResearchCard({
               {displayTitle}
             </h3>
 
-            <p className="mt-1.5 text-xs sm:text-sm leading-relaxed text-zinc-600 dark:text-zinc-400 break-words">
-              {displayDescription}
-            </p>
+            {displayDescription && (
+              <p className="mt-1.5 text-xs sm:text-sm leading-relaxed text-zinc-600 dark:text-zinc-400 break-words">
+                {displayDescription}
+              </p>
+            )}
           </div>
         </div>
 
@@ -211,9 +213,11 @@ export default function FeaturedResearchCard({
               </div>
             )}
 
-            <p className="text-sm leading-relaxed text-zinc-700 dark:text-zinc-300 whitespace-pre-line">
-              {research.description}
-            </p>
+            {research.description && (
+              <p className="text-sm leading-relaxed text-zinc-700 dark:text-zinc-300 whitespace-pre-line">
+                {research.description}
+              </p>
+            )}
           </div>
         </div>
       )}

@@ -59,7 +59,7 @@ export const patentsController = {
     patentId: string
   ): Promise<NextResponse> {
     try {
-      await requireAdminRole(request, ["SecurityAdmin", "SubAdmin"]);
+      await requireAdminRole(request, ["SecurityAdmin"]);
       const body = await parseJsonBody(request);
       const validated = validateUpdatePatentPayload(body);
       const updated = await patentsService.updatePatent(patentId, validated);
@@ -74,7 +74,7 @@ export const patentsController = {
     patentId: string
   ): Promise<NextResponse> {
     try {
-      await requireAdminRole(request, ["SecurityAdmin", "SubAdmin"]);
+      await requireAdminRole(request, ["SecurityAdmin"]);
       await patentsService.deletePatent(patentId);
       return sendSuccess({ id: patentId }, "Patent record deleted successfully.");
     } catch (error) {

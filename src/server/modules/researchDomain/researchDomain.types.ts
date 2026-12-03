@@ -16,6 +16,7 @@ export interface ResearchDomainDto {
   imageKey?: string;
   imageUrl?: string;
   customFields: CustomFieldValues;
+  customFileUrls?: Record<string, string>;
   createdAt: string;
   updatedAt: string;
 }

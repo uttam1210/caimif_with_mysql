@@ -176,10 +176,15 @@ export default function ConferencePaperView({
           search={search}
           isLoading={isLoading}
           loadError={loadError}
+          canManageRecords={userRole === "SecurityAdmin"}
           onSearchChange={updateSearch}
           onPageChange={goToPage}
-          onEdit={(paper) => setEditingConference(paper)}
-          onDelete={(paper) => setConferenceToDelete(paper)}
+          onEdit={(paper) => {
+            if (userRole === "SecurityAdmin") setEditingConference(paper);
+          }}
+          onDelete={(paper) => {
+            if (userRole === "SecurityAdmin") setConferenceToDelete(paper);
+          }}
         />
       ) : activeTab === "add" ? (
         <AddConferencePaperForm
@@ -199,7 +204,7 @@ export default function ConferencePaperView({
 
       {/* Edit Conference Modal */}
       <EditConferenceModal
-        isOpen={editingConference !== null}
+        isOpen={userRole === "SecurityAdmin" && editingConference !== null}
         conference={editingConference}
         onClose={() => setEditingConference(null)}
         onSave={handleSaveConference}
@@ -207,7 +212,7 @@ export default function ConferencePaperView({
 
       {/* Delete Confirmation Modal */}
       <DeleteConfirmModal
-        isOpen={conferenceToDelete !== null}
+        isOpen={userRole === "SecurityAdmin" && conferenceToDelete !== null}
         title="Delete Conference Paper"
         itemName={conferenceToDelete?.title ?? ""}
         description="This conference publication record will be removed permanently."

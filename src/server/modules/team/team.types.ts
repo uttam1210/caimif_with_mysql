@@ -18,6 +18,9 @@ export interface TeamDto {
   specializations: string[];
   certifications: string[];
   areaOfInterest: string | null;
+  linkedinUrl: string | null;
+  shardaProfileUrl: string | null;
+  otherUrl: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -38,6 +41,9 @@ export interface ValidatedCreateTeamInput {
   specializations: string[] | null;
   certifications: string[] | null;
   areaOfInterest: string | null;
+  linkedinUrl: string | null;
+  shardaProfileUrl: string | null;
+  otherUrl: string | null;
 }
 
 /**
@@ -57,6 +63,9 @@ export interface ValidatedUpdateTeamInput {
   specializations?: string[] | null;
   certifications?: string[] | null;
   areaOfInterest?: string | null;
+  linkedinUrl?: string | null;
+  shardaProfileUrl?: string | null;
+  otherUrl?: string | null;
 }
 
 /**

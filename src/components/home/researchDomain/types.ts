@@ -7,11 +7,13 @@ export interface HomeResearchDomainItem {
   id: string;
   title: string;
   shortDescription: string;
+  description: string;
   imageUrl?: string;
 }
 
 export interface ResearchDomainCardProps {
   domain: HomeResearchDomainItem;
+  onSelect?: (domain: HomeResearchDomainItem) => void;
 }
 
 export interface ResearchDomainProps {

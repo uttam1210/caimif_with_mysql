@@ -159,10 +159,15 @@ export default function EventView({
           search={search}
           isLoading={isLoading}
           loadError={loadError}
+          canManageRecords={userRole === "SecurityAdmin"}
           onSearchChange={updateSearch}
           onPageChange={goToPage}
-          onEdit={(event) => setEditingEvent(event)}
-          onDelete={(event) => setEventToDelete(event)}
+          onEdit={(event) => {
+            if (userRole === "SecurityAdmin") setEditingEvent(event);
+          }}
+          onDelete={(event) => {
+            if (userRole === "SecurityAdmin") setEventToDelete(event);
+          }}
         />
       ) : (
         <AddEventForm
@@ -178,7 +183,7 @@ export default function EventView({
 
       {/* Edit Event Modal */}
       <EditEventModal
-        isOpen={editingEvent !== null}
+        isOpen={userRole === "SecurityAdmin" && editingEvent !== null}
         event={editingEvent}
         onClose={() => setEditingEvent(null)}
         onSave={handleSaveEvent}
@@ -186,7 +191,7 @@ export default function EventView({
 
       {/* Delete Confirmation Modal */}
       <DeleteConfirmModal
-        isOpen={eventToDelete !== null}
+        isOpen={userRole === "SecurityAdmin" && eventToDelete !== null}
         title="Delete Event"
         itemName={eventToDelete?.title ?? ""}
         description="This event record will be removed permanently."

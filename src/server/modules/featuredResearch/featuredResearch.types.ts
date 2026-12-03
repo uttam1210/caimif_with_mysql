@@ -16,7 +16,7 @@ export interface FeaturedResearchDto {
  * Validated multipart payload for creating a FeaturedResearch record.
  */
 export interface ValidatedCreateFeaturedResearchInput {
-  imageFile: Express.Multer.File | null;
+  imageFile: Express.Multer.File;
   authorName: string;
   title: string;
   description: string;

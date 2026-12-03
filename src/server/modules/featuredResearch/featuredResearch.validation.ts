@@ -59,6 +59,9 @@ export function validateCreateFeaturedResearchMultipart(
   multipart: ParsedMultipartPayload
 ): ValidatedCreateFeaturedResearchInput {
   const imageFile = multipart.files.image ?? null;
+  if (!imageFile) {
+    throw new ValidationError("Featured research image is required.");
+  }
 
   const authorName = parseRequiredBoundedText(
     multipart.fields.authorName,
@@ -67,9 +70,6 @@ export function validateCreateFeaturedResearchMultipart(
   const title = parseRequiredBoundedText(multipart.fields.title, "Title");
 
   const description = (multipart.fields.description ?? "").trim();
-  if (!description) {
-    throw new ValidationError("Description is required.");
-  }
 
   return {
     imageFile,
@@ -99,11 +99,7 @@ export function validateUpdateFeaturedResearchMultipart(
 
   let description: string | undefined;
   if (hasField("description")) {
-    const trimmed = multipart.fields.description.trim();
-    if (!trimmed) {
-      throw new ValidationError("Description cannot be empty.");
-    }
-    description = trimmed;
+    description = multipart.fields.description.trim();
   }
 
   const imageFile = multipart.files.image ?? null;

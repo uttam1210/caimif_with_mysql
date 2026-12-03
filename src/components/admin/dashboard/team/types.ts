@@ -42,6 +42,9 @@ export interface TeamMemberRecord {
   specializations: string[];
   certifications: string[];
   areaOfInterest: string | null;
+  linkedinUrl: string | null;
+  shardaProfileUrl: string | null;
+  otherUrl: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -66,6 +69,7 @@ export interface MemberListProps {
   categoryFilter: TeamCategory | "";
   isLoading: boolean;
   loadError?: string | null;
+  canManageRecords?: boolean;
   onSearchChange: (value: string) => void;
   onCategoryChange: (category: TeamCategory | "") => void;
   onPageChange: (nextPage: number) => void;

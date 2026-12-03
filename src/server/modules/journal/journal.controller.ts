@@ -71,7 +71,7 @@ export const journalController = {
     journalId: string
   ): Promise<NextResponse> {
     try {
-      await requireAdminRole(request, ["SecurityAdmin", "SubAdmin"]);
+      await requireAdminRole(request, ["SecurityAdmin"]);
       const body = await parseJsonBody(request);
       const validated = validateUpdateJournalPayload(body);
       const updated = await journalService.updateJournal(journalId, validated);
@@ -86,7 +86,7 @@ export const journalController = {
     journalId: string
   ): Promise<NextResponse> {
     try {
-      await requireAdminRole(request, ["SecurityAdmin", "SubAdmin"]);
+      await requireAdminRole(request, ["SecurityAdmin"]);
       await journalService.deleteJournal(journalId);
       return sendSuccess(
         { id: journalId },

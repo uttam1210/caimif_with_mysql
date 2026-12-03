@@ -15,6 +15,8 @@ import {
   validateCreateEventMultipart,
   validateListEventsQuery,
 } from "@/server/modules/event/event.validation";
+import { MAX_UPLOAD_BYTES } from "@/server/middlewares/multerUpload";
+import { validateCreateFeaturedResearchMultipart } from "@/server/modules/featuredResearch/featuredResearch.validation";
 import {
   parseTrainingId,
   validateCreateTrainingMultipart,
@@ -121,5 +123,17 @@ describe("Domain payload & query validation schemas", () => {
     expect(
       validateListTrainingsQuery(new URLSearchParams("page=3&limit=5")).page
     ).toBe(3);
+
+    expect(MAX_UPLOAD_BYTES).toBe(20 * 1024 * 1024);
+    expect(() =>
+      validateCreateFeaturedResearchMultipart({
+        fields: {
+          title: "Nanomaterials Breakthrough",
+          authorName: "Dr. R. Sharma",
+          description: "Summary of findings.",
+        },
+        files: {},
+      })
+    ).toThrow(ValidationError);
   });
 });

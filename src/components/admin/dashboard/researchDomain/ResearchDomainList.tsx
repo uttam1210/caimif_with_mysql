@@ -17,6 +17,7 @@ export default function ResearchDomainList({
   fields = [],
   isLoading = false,
   loadError = null,
+  canManageRecords = true,
   onEdit,
   onDelete,
   onRegisterNew,
@@ -68,9 +69,11 @@ export default function ResearchDomainList({
               <tr>
                 <th className="px-5 py-3.5 w-24">ID</th>
                 <th className="px-5 py-3.5 w-64">Domain</th>
-                <th className="px-5 py-3.5 w-60">Short Description</th>
+                <th className="px-5 py-3.5 w-60">Crux of the Domain</th>
                 <th className="px-5 py-3.5">Description &amp; Attributes</th>
-                <th className="px-5 py-3.5 text-right w-40">Actions</th>
+                {canManageRecords && (
+                  <th className="px-5 py-3.5 text-right w-40">Actions</th>
+                )}
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
@@ -78,7 +81,13 @@ export default function ResearchDomainList({
                 const populatedCustomEntries = customFieldDefs
                   .map((field) => ({
                     label: field.label,
-                    value: domain.customFields?.[field.name],
+                    value:
+                      field.type === "file"
+                        ? domain.customFileUrls?.[field.name] ??
+                          domain.customFields?.[field.name]
+                        : domain.customFields?.[field.name],
+                    isFile: field.type === "file",
+                    resolvedUrl: domain.customFileUrls?.[field.name],
                   }))
                   .filter(
                     (entry) =>
@@ -141,32 +150,45 @@ export default function ResearchDomainList({
                               className="inline-flex items-center gap-1 rounded-md bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-[10px] text-zinc-600 dark:text-zinc-300"
                             >
                               <span className="font-semibold">{entry.label}:</span>
-                              <span>{String(entry.value)}</span>
+                              {entry.isFile && entry.resolvedUrl ? (
+                                <a
+                                  href={entry.resolvedUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-[#172554] underline dark:text-blue-300"
+                                >
+                                  View file
+                                </a>
+                              ) : (
+                                <span>{String(entry.value)}</span>
+                              )}
                             </span>
                           ))}
                         </div>
                       )}
                     </td>
 
-                    {/* Actions: Edit and Delete buttons */}
-                    <td className="px-5 py-4 align-top text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() => onEdit(domain)}
-                          className="rounded-lg border border-blue-200/60 bg-blue-50/60 dark:border-blue-900/50 dark:bg-blue-950/40 px-3 py-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors cursor-pointer"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onDelete(domain.id)}
-                          className="rounded-lg border border-red-200 bg-red-50/60 dark:border-red-900/50 dark:bg-red-950/40 px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors cursor-pointer"
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </td>
+                    {/* Actions: Edit and Delete buttons (Security Admin only) */}
+                    {canManageRecords && (
+                      <td className="px-5 py-4 align-top text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => onEdit(domain)}
+                            className="rounded-lg border border-blue-200/60 bg-blue-50/60 dark:border-blue-900/50 dark:bg-blue-950/40 px-3 py-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors cursor-pointer"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onDelete(domain.id)}
+                            className="rounded-lg border border-red-200 bg-red-50/60 dark:border-red-900/50 dark:bg-red-950/40 px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors cursor-pointer"
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 );
               })}

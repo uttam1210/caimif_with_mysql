@@ -16,6 +16,7 @@ export default function BookList({
   search,
   isLoading,
   loadError = null,
+  canManageRecords = true,
   onSearchChange,
   onPageChange,
   onEdit,
@@ -81,7 +82,9 @@ export default function BookList({
                   <th className="px-5 py-3.5 w-44">Publisher</th>
                   <th className="px-5 py-3.5 w-36">Indexing / Quartile</th>
                   <th className="px-5 py-3.5 w-24">Link</th>
-                  <th className="px-5 py-3.5 text-right w-40">Actions</th>
+                  {canManageRecords && (
+                    <th className="px-5 py-3.5 text-right w-40">Actions</th>
+                  )}
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
@@ -173,25 +176,27 @@ export default function BookList({
                       )}
                     </td>
 
-                    {/* Actions: Edit and Delete buttons */}
-                    <td className="px-5 py-4 align-top text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() => onEdit(book)}
-                          className="rounded-lg border border-blue-200/60 bg-blue-50/60 dark:border-blue-900/50 dark:bg-blue-950/40 px-3 py-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors cursor-pointer"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onDelete(book)}
-                          className="rounded-lg border border-red-200 bg-red-50/60 dark:border-red-900/50 dark:bg-red-950/40 px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors cursor-pointer"
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </td>
+                    {/* Actions: Edit and Delete buttons (Security Admin only) */}
+                    {canManageRecords && (
+                      <td className="px-5 py-4 align-top text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => onEdit(book)}
+                            className="rounded-lg border border-blue-200/60 bg-blue-50/60 dark:border-blue-900/50 dark:bg-blue-950/40 px-3 py-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors cursor-pointer"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onDelete(book)}
+                            className="rounded-lg border border-red-200 bg-red-50/60 dark:border-red-900/50 dark:bg-red-950/40 px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors cursor-pointer"
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

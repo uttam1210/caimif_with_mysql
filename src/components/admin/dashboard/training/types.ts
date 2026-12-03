@@ -47,6 +47,7 @@ export interface TrainingListProps {
   search: string;
   isLoading: boolean;
   loadError?: string | null;
+  canManageRecords?: boolean;
   onSearchChange: (value: string) => void;
   onPageChange: (nextPage: number) => void;
   onEdit: (training: TrainingRecord) => void;

@@ -2,39 +2,12 @@
 
 import React, { useState } from "react";
 import RecordDetailModal from "./RecordDetailModal";
+import { buildResearchDomainDetailFields } from "./researchDomainModalFields";
 import ResearchDomainCard from "./ResearchDomainCard";
-import type { DetailModalField, ResearchDomainPageItem } from "./types";
+import type { ResearchDomainPageItem } from "./types";
 
 interface ResearchDomainsGridClientProps {
   items: ResearchDomainPageItem[];
-}
-
-/**
- * Builds the non-image attribute list for the selected `ResearchDomain` record.
- */
-function buildDomainDetailFields(
-  domain: ResearchDomainPageItem
-): DetailModalField[] {
-  const fields: DetailModalField[] = [
-    { key: "title", label: "TITLE", value: domain.title },
-    {
-      key: "shortDescription",
-      label: "SHORT DESCRIPTION",
-      value: domain.shortDescription,
-    },
-    { key: "description", label: "DESCRIPTION", value: domain.description },
-  ];
-
-  for (const customField of domain.customFields) {
-    fields.push({
-      key: `custom-${customField.label}`,
-      label: customField.label,
-      value: customField.value,
-      isWeblink: customField.isUrl,
-    });
-  }
-
-  return fields;
 }
 
 /**
@@ -52,7 +25,7 @@ export default function ResearchDomainsGridClient({
 
   return (
     <>
-      <div className="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 justify-items-center">
+      <div className="mt-8 flex flex-wrap justify-center gap-5">
         {items.map((domain) => (
           <ResearchDomainCard
             key={domain.id}
@@ -66,7 +39,9 @@ export default function ResearchDomainsGridClient({
         isOpen={Boolean(selectedDomain)}
         badgeLabel="Research Domain"
         title={selectedDomain?.title ?? "Research Domain"}
-        fields={selectedDomain ? buildDomainDetailFields(selectedDomain) : []}
+        fields={
+          selectedDomain ? buildResearchDomainDetailFields(selectedDomain) : []
+        }
         onClose={() => setSelectedDomain(null)}
       />
     </>

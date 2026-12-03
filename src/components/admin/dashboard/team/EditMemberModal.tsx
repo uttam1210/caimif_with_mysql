@@ -2,7 +2,12 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import StringListField, { mergeListItems } from "./StringListField";
-import { TEAM_CATEGORY_OPTIONS } from "./team.data";
+import {
+  TEAM_CATEGORY_OPTIONS,
+  TEAM_SOCIAL_LINK_FIELDS,
+  validateOptionalTeamUrl,
+  type TeamSocialLinkKey,
+} from "./team.data";
 import type {
   EditMemberModalProps,
   TeamCategory,
@@ -37,6 +42,13 @@ function EditMemberFormInner({
     member.areaOfInterest ?? ""
   );
   const [about, setAbout] = useState(member.about ?? "");
+  const [socialLinks, setSocialLinks] = useState<
+    Record<TeamSocialLinkKey, string>
+  >({
+    linkedinUrl: member.linkedinUrl ?? "",
+    shardaProfileUrl: member.shardaProfileUrl ?? "",
+    otherUrl: member.otherUrl ?? "",
+  });
 
   const [specializations, setSpecializations] = useState<string[]>(
     member.specializations
@@ -106,6 +118,17 @@ function EditMemberFormInner({
       return;
     }
 
+    for (const field of TEAM_SOCIAL_LINK_FIELDS) {
+      const urlError = validateOptionalTeamUrl(
+        socialLinks[field.key],
+        field.label
+      );
+      if (urlError) {
+        setErrorMsg(urlError);
+        return;
+      }
+    }
+
     const finalSpecializations = mergeListItems(
       specializations,
       specializationDraft
@@ -127,6 +150,9 @@ function EditMemberFormInner({
     payload.append("qualification", qualification.trim());
     payload.append("areaOfInterest", areaOfInterest.trim());
     payload.append("about", about.trim());
+    for (const field of TEAM_SOCIAL_LINK_FIELDS) {
+      payload.append(field.key, socialLinks[field.key].trim());
+    }
     payload.append(
       "specializations",
       finalSpecializations.length > 0
@@ -335,6 +361,29 @@ function EditMemberFormInner({
               className={textareaClass}
             />
           </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {TEAM_SOCIAL_LINK_FIELDS.map((field) => (
+            <div key={field.key}>
+              <label htmlFor={`edit-team-${field.key}`} className={labelClass}>
+                {field.label}
+              </label>
+              <input
+                id={`edit-team-${field.key}`}
+                type="url"
+                value={socialLinks[field.key]}
+                onChange={(e) =>
+                  setSocialLinks((prev) => ({
+                    ...prev,
+                    [field.key]: e.target.value,
+                  }))
+                }
+                placeholder={field.placeholder}
+                className={inputClass}
+              />
+            </div>
+          ))}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

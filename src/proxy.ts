@@ -40,6 +40,7 @@ const SECURITY_ADMIN_ONLY_API_PREFIXES = [
 ];
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+const SECURITY_ADMIN_ONLY_METHODS = new Set(["PUT", "PATCH", "DELETE"]);
 
 function apiErrorResponse(
   status: number,
@@ -82,9 +83,13 @@ function extractRequestAccessToken(request: NextRequest): {
 }
 
 function getRequiredRolesForApiPath(
-  pathname: string
+  pathname: string,
+  method: string
 ): readonly AuthUserRole[] {
-  if (isPrefixMatch(pathname, SECURITY_ADMIN_ONLY_API_PREFIXES)) {
+  if (
+    SECURITY_ADMIN_ONLY_METHODS.has(method) ||
+    isPrefixMatch(pathname, SECURITY_ADMIN_ONLY_API_PREFIXES)
+  ) {
     return ["SECURITY_ADMIN"];
   }
   return ["SECURITY_ADMIN", "SUB_ADMIN"];
@@ -201,7 +206,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 
     try {
       const claims = await verifyAccessToken(token);
-      const allowedRoles = getRequiredRolesForApiPath(pathname);
+      const allowedRoles = getRequiredRolesForApiPath(pathname, method);
 
       if (!allowedRoles.includes(claims.role)) {
         return apiErrorResponse(

@@ -171,10 +171,15 @@ export default function PatentView({
           search={search}
           isLoading={isLoading}
           loadError={loadError}
+          canManageRecords={userRole === "SecurityAdmin"}
           onSearchChange={updateSearch}
           onPageChange={goToPage}
-          onEdit={(patent) => setEditingPatent(patent)}
-          onDelete={(patent) => setPatentToDelete(patent)}
+          onEdit={(patent) => {
+            if (userRole === "SecurityAdmin") setEditingPatent(patent);
+          }}
+          onDelete={(patent) => {
+            if (userRole === "SecurityAdmin") setPatentToDelete(patent);
+          }}
         />
       ) : activeTab === "add" ? (
         <AddPatentForm
@@ -192,7 +197,7 @@ export default function PatentView({
 
       {/* Edit Patent Modal */}
       <EditPatentModal
-        isOpen={editingPatent !== null}
+        isOpen={userRole === "SecurityAdmin" && editingPatent !== null}
         patent={editingPatent}
         onClose={() => setEditingPatent(null)}
         onSave={handleSavePatent}
@@ -200,7 +205,7 @@ export default function PatentView({
 
       {/* Delete Confirmation Modal */}
       <DeleteConfirmModal
-        isOpen={patentToDelete !== null}
+        isOpen={userRole === "SecurityAdmin" && patentToDelete !== null}
         title="Delete Patent"
         itemName={patentToDelete?.title ?? ""}
         description="This patent record will be removed permanently."

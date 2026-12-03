@@ -56,7 +56,7 @@ export const INITIAL_DOMAIN_FIELDS: DomainFieldDefinition[] = [
   {
     id: "field-short-desc",
     name: "shortDescription",
-    label: "Short Description",
+    label: "Crux of the Domain",
     type: "text",
     required: true,
     placeholder: "One-line summary for cards and banners",
@@ -66,7 +66,7 @@ export const INITIAL_DOMAIN_FIELDS: DomainFieldDefinition[] = [
   {
     id: "field-desc",
     name: "description",
-    label: "Full Description",
+    label: "Description",
     type: "textarea",
     required: true,
     placeholder: "Comprehensive description of scope, objectives, and research focus...",

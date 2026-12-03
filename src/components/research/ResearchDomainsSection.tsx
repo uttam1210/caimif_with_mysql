@@ -8,7 +8,7 @@ import { getAllResearchDomains } from "./researchDomains.data";
  */
 function ResearchDomainsGridSkeleton() {
   return (
-    <div className="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 justify-items-center">
+    <div className="mt-8 flex flex-wrap justify-center gap-5">
       <ResearchDomainCardSkeleton />
       <ResearchDomainCardSkeleton />
       <ResearchDomainCardSkeleton />

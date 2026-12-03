@@ -103,6 +103,40 @@ function parseOptionalEmail(rawValue: string | undefined): string | null {
 }
 
 /**
+ * Validates an optional HTTP/HTTPS URL field (`linkedinUrl`, `shardaProfileUrl`, `otherUrl`)
+ * while normalizing blank inputs to `null`.
+ */
+function parseOptionalHttpUrl(
+  rawValue: string | undefined,
+  label: string,
+  maxLen = 2048
+): string | null {
+  const trimmed = (rawValue ?? "").trim();
+  if (!trimmed) return null;
+
+  if (trimmed.length > maxLen) {
+    throw new ValidationError(`${label} cannot exceed ${maxLen} characters.`);
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw new ValidationError(
+      `${label} must be a valid http:// or https:// URL.`
+    );
+  }
+
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new ValidationError(
+      `${label} must use http:// or https://.`
+    );
+  }
+
+  return parsed.toString();
+}
+
+/**
  * Parses JSON string-array attributes (`specializations`, `certifications`) from FormData.
  * Supports either a serialized JSON array (e.g. `["AI","ML"]`) or comma/newline-delimited text
  * so API clients and admin forms both integrate cleanly.
@@ -189,6 +223,18 @@ export function validateCreateTeamMultipart(
     "Certifications"
   );
   const areaOfInterest = parseOptionalLongText(multipart.fields.areaOfInterest);
+  const linkedinUrl = parseOptionalHttpUrl(
+    multipart.fields.linkedinUrl,
+    "LinkedIn URL"
+  );
+  const shardaProfileUrl = parseOptionalHttpUrl(
+    multipart.fields.shardaProfileUrl,
+    "Sharda Profile URL"
+  );
+  const otherUrl = parseOptionalHttpUrl(
+    multipart.fields.otherUrl,
+    "Other URL"
+  );
 
   return {
     imageFile: multipart.files.image ?? null,
@@ -203,6 +249,9 @@ export function validateCreateTeamMultipart(
     specializations,
     certifications,
     areaOfInterest,
+    linkedinUrl,
+    shardaProfileUrl,
+    otherUrl,
   };
 }
 
@@ -258,6 +307,18 @@ export function validateUpdateTeamMultipart(
   const areaOfInterest = hasField("areaOfInterest")
     ? parseOptionalLongText(multipart.fields.areaOfInterest)
     : undefined;
+  const linkedinUrl = hasField("linkedinUrl")
+    ? parseOptionalHttpUrl(multipart.fields.linkedinUrl, "LinkedIn URL")
+    : undefined;
+  const shardaProfileUrl = hasField("shardaProfileUrl")
+    ? parseOptionalHttpUrl(
+        multipart.fields.shardaProfileUrl,
+        "Sharda Profile URL"
+      )
+    : undefined;
+  const otherUrl = hasField("otherUrl")
+    ? parseOptionalHttpUrl(multipart.fields.otherUrl, "Other URL")
+    : undefined;
 
   const removeImage = multipart.fields.removeImage === "true";
   const imageFile = multipart.files.image ?? null;
@@ -274,6 +335,9 @@ export function validateUpdateTeamMultipart(
     specializations === undefined &&
     certifications === undefined &&
     areaOfInterest === undefined &&
+    linkedinUrl === undefined &&
+    shardaProfileUrl === undefined &&
+    otherUrl === undefined &&
     !imageFile &&
     !removeImage
   ) {
@@ -294,6 +358,9 @@ export function validateUpdateTeamMultipart(
     specializations,
     certifications,
     areaOfInterest,
+    linkedinUrl,
+    shardaProfileUrl,
+    otherUrl,
   };
 }
 

@@ -14,6 +14,18 @@ export interface GalleryAlbumCardProps {
 export interface GalleryPhotoCardProps {
   photo: GalleryImageDto;
   albumTitle: string;
+  onSelect?: (photo: GalleryImageDto) => void;
+}
+
+export interface GalleryLightboxModalProps {
+  isOpen: boolean;
+  photo: GalleryImageDto | null;
+  albumTitle: string;
+  currentIndex: number;
+  totalCount: number;
+  onClose: () => void;
+  onPrevious?: () => void;
+  onNext?: () => void;
 }
 
 export interface GalleryAlbumsDataResult {

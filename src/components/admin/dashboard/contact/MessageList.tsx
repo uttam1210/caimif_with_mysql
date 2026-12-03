@@ -30,6 +30,7 @@ export default function MessageList({
   search,
   isLoading,
   loadError = null,
+  canManageRecords = true,
   onSearchChange,
   onPageChange,
   onRefresh,
@@ -130,15 +131,17 @@ export default function MessageList({
                   </p>
                 </div>
 
-                <div className="flex items-center justify-end shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => onDelete(inquiry)}
-                    className="rounded-lg border border-rose-200/60 bg-rose-50/60 dark:border-rose-900/50 dark:bg-rose-950/40 px-3 py-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition-colors cursor-pointer"
-                  >
-                    Delete
-                  </button>
-                </div>
+                {canManageRecords && (
+                  <div className="flex items-center justify-end shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => onDelete(inquiry)}
+                      className="rounded-lg border border-rose-200/60 bg-rose-50/60 dark:border-rose-900/50 dark:bg-rose-950/40 px-3 py-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition-colors cursor-pointer"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                )}
               </article>
             ))}
           </div>

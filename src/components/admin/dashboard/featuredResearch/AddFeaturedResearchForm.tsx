@@ -13,7 +13,7 @@ import type {
  * Collects attributes synchronized with `FeaturedResearch` in `prisma/models/featuredResearch.prisma`:
  * - title (required String)
  * - authorName (required String)
- * - description (required String @db.Text)
+ * - description (optional String @db.Text)
  * - image (required image file persisted as S3 `imageKey`)
  *
  * `id`, `createdAt`, and `updatedAt` are auto-generated on the backend.
@@ -91,18 +91,18 @@ export default function AddFeaturedResearchForm({
       setErrorMsg("Please enter the author name.");
       return;
     }
-    if (!cleanDescription) {
-      setErrorMsg("Please enter the description.");
+    if (!imageFile) {
+      setErrorMsg("Please select an image for featured research.");
       return;
     }
 
     const payload = new FormData();
     payload.append("title", cleanTitle);
     payload.append("authorName", cleanAuthorName);
-    payload.append("description", cleanDescription);
-    if (imageFile) {
-      payload.append("image", imageFile);
+    if (cleanDescription) {
+      payload.append("description", cleanDescription);
     }
+    payload.append("image", imageFile);
 
     setIsLoading(true);
     try {
@@ -198,25 +198,24 @@ export default function AddFeaturedResearchForm({
           </div>
         </div>
 
-        {/* Description */}
+        {/* Description (Optional) */}
         <div>
           <label htmlFor="featured-research-description" className={labelClass}>
-            Description <span className="text-red-500">*</span>
+            Description
           </label>
           <textarea
             id="featured-research-description"
             rows={4}
-            required
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             className={textareaClass}
           />
         </div>
 
-        {/* Optional Cover Image */}
+        {/* Required Cover Image */}
         <div>
           <label htmlFor="featured-research-image" className={labelClass}>
-            Featured Image
+            Featured Image <span className="text-red-500">*</span>
           </label>
           {imageFile ? (
             <div className="flex items-center gap-4 rounded-xl border border-zinc-200 bg-zinc-50/60 p-3 dark:border-zinc-700 dark:bg-zinc-800/60">
@@ -258,7 +257,7 @@ export default function AddFeaturedResearchForm({
                 Click to upload image
               </span>
               <span className="text-[10px] text-zinc-400 mt-0.5">
-                PNG, JPG, WebP, GIF supported (max 5 MB)
+                PNG, JPG, WebP, GIF supported (max 20 MB)
               </span>
               <input
                 id="featured-research-image"

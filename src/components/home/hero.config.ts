@@ -44,8 +44,8 @@ export const HERO_STAT_ITEMS: HeroStatItem[] = [
   },
   {
     id: "grants",
-    metric: "10+",
-    label: "On-going-Research Grant",
+    metric: "1+",
+    label: "On-going Research Grant",
     href: "/research",
     icon: "grant",
   },

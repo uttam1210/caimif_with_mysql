@@ -61,6 +61,9 @@ async function toTeamDto(record: Team): Promise<TeamDto> {
     specializations: normalizeJsonStringArray(record.specializations),
     certifications: normalizeJsonStringArray(record.certifications),
     areaOfInterest: record.areaOfInterest,
+    linkedinUrl: record.linkedinUrl,
+    shardaProfileUrl: record.shardaProfileUrl,
+    otherUrl: record.otherUrl,
     createdAt: record.createdAt.toISOString(),
     updatedAt: record.updatedAt.toISOString(),
   };
@@ -130,6 +133,9 @@ export const teamService = {
         specializations: validated.specializations ?? Prisma.DbNull,
         certifications: validated.certifications ?? Prisma.DbNull,
         areaOfInterest: validated.areaOfInterest,
+        linkedinUrl: validated.linkedinUrl,
+        shardaProfileUrl: validated.shardaProfileUrl,
+        otherUrl: validated.otherUrl,
       });
 
       return toTeamDto(created);
@@ -210,6 +216,15 @@ export const teamService = {
           : {}),
         ...(validated.areaOfInterest !== undefined
           ? { areaOfInterest: validated.areaOfInterest }
+          : {}),
+        ...(validated.linkedinUrl !== undefined
+          ? { linkedinUrl: validated.linkedinUrl }
+          : {}),
+        ...(validated.shardaProfileUrl !== undefined
+          ? { shardaProfileUrl: validated.shardaProfileUrl }
+          : {}),
+        ...(validated.otherUrl !== undefined
+          ? { otherUrl: validated.otherUrl }
           : {}),
       });
 

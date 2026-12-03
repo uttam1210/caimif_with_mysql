@@ -92,7 +92,7 @@ export const galleryController = {
     rawId: string
   ): Promise<NextResponse> {
     try {
-      await requireAdminRole(request, ["SecurityAdmin", "SubAdmin"]);
+      await requireAdminRole(request, ["SecurityAdmin"]);
       const id = parseGalleryEntityId(rawId, "Gallery ID");
       const body = await parseJsonBody(request);
       const validated = validateUpdateGalleryPayload(body);
@@ -108,7 +108,7 @@ export const galleryController = {
     rawId: string
   ): Promise<NextResponse> {
     try {
-      await requireAdminRole(request, ["SecurityAdmin", "SubAdmin"]);
+      await requireAdminRole(request, ["SecurityAdmin"]);
       const id = parseGalleryEntityId(rawId, "Gallery ID");
       await galleryService.deleteGallery(id);
       return sendSuccess({ id }, "Gallery album deleted successfully.");
@@ -173,7 +173,7 @@ export const galleryController = {
     rawId: string
   ): Promise<NextResponse> {
     try {
-      await requireAdminRole(request, ["SecurityAdmin", "SubAdmin"]);
+      await requireAdminRole(request, ["SecurityAdmin"]);
       const id = parseGalleryEntityId(rawId, "Gallery image ID");
       const payload = await parseImageUpdatePayload(request);
       const updated = await galleryService.updateGalleryImage(id, payload);
@@ -188,7 +188,7 @@ export const galleryController = {
     rawId: string
   ): Promise<NextResponse> {
     try {
-      await requireAdminRole(request, ["SecurityAdmin", "SubAdmin"]);
+      await requireAdminRole(request, ["SecurityAdmin"]);
       const id = parseGalleryEntityId(rawId, "Gallery image ID");
       await galleryService.deleteGalleryImage(id);
       return sendSuccess({ id }, "Gallery image deleted successfully.");

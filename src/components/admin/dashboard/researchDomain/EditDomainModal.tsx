@@ -240,9 +240,7 @@ function EditDomainFormInner({
                 ? removeImage
                   ? undefined
                   : domain.imageUrl
-                : typeof domain.customFields?.[field.name] === "string"
-                ? String(domain.customFields[field.name])
-                : undefined;
+                : domain.customFileUrls?.[field.name];
             const activePreview = previewUrls[field.name] ?? existingUrl;
 
             return (

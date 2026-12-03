@@ -56,7 +56,7 @@ export const DEFAULT_SYSTEM_FIELD_SEEDS = [
   },
   {
     name: "shortDescription",
-    label: "Short Description",
+    label: "Crux of the Domain",
     type: PrismaFieldType.TEXT,
     required: true,
     placeholder: "One-line summary for cards and banners",
@@ -66,7 +66,7 @@ export const DEFAULT_SYSTEM_FIELD_SEEDS = [
   },
   {
     name: "description",
-    label: "Full Description",
+    label: "Description",
     type: PrismaFieldType.TEXTAREA,
     required: true,
     placeholder:

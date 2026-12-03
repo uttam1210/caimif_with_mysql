@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
+import { resolveSafeWeblink } from "@/components/research/researchOutputUtils";
+import ShareProfileButton from "./ShareProfileButton";
 import { TEAM_CARD_TABS } from "./team.config";
 import type { TeamCardTabKey, TeamMemberCardProps } from "./types";
 
@@ -176,85 +178,36 @@ function renderTabContent(
  *
  * Interactive team member card featuring:
  * - Centered circular avatar photo (or initials fallback)
- * - Top-right Share button copying/sharing the member's profile URL
+ * - Top-right Share button and optional text-only LinkedIn link button directly below it
  * - Three horizontal tabs (`Profile`, `Area of Interest`, `Qualifications`)
  * - Full-width `Visit Profile` CTA redirecting to `/team/[id]`
  */
 export default function TeamMemberCard({ member }: TeamMemberCardProps) {
   const [activeTab, setActiveTab] = useState<TeamCardTabKey>("profile");
-  const [copied, setCopied] = useState(false);
-  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current) {
-        clearTimeout(copyTimerRef.current);
-      }
-    };
-  }, []);
-
   const profileHref = `/team/${member.id}`;
-
-  const handleShare = async () => {
-    const shareUrl =
-      typeof window !== "undefined"
-        ? `${window.location.origin}${profileHref}`
-        : profileHref;
-
-    try {
-      if (typeof navigator !== "undefined" && navigator.share) {
-        await navigator.share({
-          title: member.name,
-          text: member.designation ?? `${member.name} — CAIMIF Team`,
-          url: shareUrl,
-        });
-        return;
-      }
-
-      if (typeof navigator !== "undefined" && navigator.clipboard) {
-        await navigator.clipboard.writeText(shareUrl);
-        setCopied(true);
-        if (copyTimerRef.current) {
-          clearTimeout(copyTimerRef.current);
-        }
-        copyTimerRef.current = setTimeout(() => setCopied(false), 1800);
-      }
-    } catch {
-      // Ignore cancelled native share sheets
-    }
-  };
+  const linkedinHref = resolveSafeWeblink(member.linkedinUrl);
 
   return (
     <article className="relative flex w-full max-w-[330px] flex-col justify-between rounded-3xl border border-zinc-200/80 bg-white p-5 shadow-sm transition-shadow hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900">
-      {/* Top-Right Circular Share Button */}
-      <div className="absolute right-4 top-4 flex items-center gap-1.5">
-        {copied && (
-          <span className="rounded-full bg-zinc-900 px-2 py-0.5 text-[10px] font-medium text-white dark:bg-zinc-100 dark:text-zinc-900">
-            Copied
-          </span>
-        )}
-        <button
-          type="button"
-          onClick={handleShare}
-          aria-label={`Share ${member.name}'s profile`}
-          title="Share profile link"
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-blue-100 bg-blue-50/70 text-[#1d4ed8] transition-colors hover:bg-blue-100 dark:border-blue-900/50 dark:bg-blue-950/60 dark:text-blue-300 cursor-pointer"
-        >
-          <svg
-            className="h-4 w-4"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={1.9}
-            aria-hidden="true"
+      {/* Top-Right Share & LinkedIn Actions */}
+      <div className="absolute right-4 top-4 flex flex-col items-end gap-1.5">
+        <ShareProfileButton
+          memberName={member.name}
+          profilePath={profileHref}
+          designation={member.designation}
+        />
+        {linkedinHref && (
+          <a
+            href={linkedinHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Visit ${member.name}'s LinkedIn profile`}
+            title="Open LinkedIn profile"
+            className="inline-flex items-center justify-center rounded-full border border-blue-100 bg-blue-50/70 px-2.5 py-1 text-[11px] font-semibold text-[#1d4ed8] transition-colors hover:bg-blue-100 dark:border-blue-900/50 dark:bg-blue-950/60 dark:text-blue-300"
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"
-            />
-          </svg>
-        </button>
+            LinkedIn
+          </a>
+        )}
       </div>
 
       <div>

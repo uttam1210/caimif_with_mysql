@@ -58,7 +58,7 @@ export const featuredResearchController = {
     rawId: string
   ): Promise<NextResponse> {
     try {
-      await requireAdminRole(request, ["SecurityAdmin", "SubAdmin"]);
+      await requireAdminRole(request, ["SecurityAdmin"]);
       const id = parseFeaturedResearchId(rawId);
       const multipart = await parseMultipartWithMulter(request);
       const updated = await featuredResearchService.updateFeaturedResearch(
@@ -76,7 +76,7 @@ export const featuredResearchController = {
     rawId: string
   ): Promise<NextResponse> {
     try {
-      await requireAdminRole(request, ["SecurityAdmin", "SubAdmin"]);
+      await requireAdminRole(request, ["SecurityAdmin"]);
       const id = parseFeaturedResearchId(rawId);
       await featuredResearchService.deleteFeaturedResearch(id);
       return sendSuccess(

@@ -9,7 +9,7 @@ import type { ResearchDomainCardProps } from "./types";
  */
 export function ResearchDomainCardSkeleton() {
   return (
-    <div className="flex min-h-[300px] w-full max-w-[380px] flex-col overflow-hidden rounded-2xl border border-zinc-200/90 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900 animate-pulse">
+    <div className="flex min-h-[300px] w-full sm:w-[270px] flex-col overflow-hidden rounded-2xl border border-zinc-200/90 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900 animate-pulse">
       <div className="h-40 w-full bg-zinc-200/80 dark:bg-zinc-800" />
       <div className="p-5 space-y-2.5">
         <div className="h-4 w-3/4 rounded bg-zinc-200 dark:bg-zinc-800" />
@@ -49,7 +49,7 @@ export default function ResearchDomainCard({
       tabIndex={onSelect ? 0 : undefined}
       onClick={onSelect ? () => onSelect(domain) : undefined}
       onKeyDown={onSelect ? handleKeyDown : undefined}
-      className={`group flex min-h-[300px] w-full max-w-[250px] flex-col justify-between overflow-hidden rounded-2xl border border-zinc-200/90 bg-white shadow-sm transition-all hover:border-blue-300 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-blue-700 ${
+      className={`group flex min-h-[300px] w-full sm:w-[270px] flex-col justify-between overflow-hidden rounded-2xl border border-zinc-200/90 bg-white shadow-sm transition-all hover:border-blue-300 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-blue-700 ${
         onSelect ? "cursor-pointer focus:outline-none focus:ring-2 focus:ring-zinc-400" : ""
       }`}
     >
@@ -111,7 +111,20 @@ export default function ResearchDomainCard({
               key={`${domain.id}-${field.label}`}
               className="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-[#172554] dark:bg-blue-950/60 dark:text-blue-300"
             >
-              <span className="font-semibold">{field.label}:</span> {field.value}
+              <span className="font-semibold">{field.label}:</span>{" "}
+              {field.isUrl ? (
+                <a
+                  href={field.value}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  className="underline hover:opacity-80"
+                >
+                  Open Link
+                </a>
+              ) : (
+                field.value
+              )}
             </span>
           ))}
         </div>

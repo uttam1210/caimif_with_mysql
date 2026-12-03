@@ -39,6 +39,15 @@ model Team {
   /// Research areas or topics of interest.
   areaOfInterest String? @map("area_of_interest") @db.Text
 
+  /// LinkedIn profile URL.
+  linkedinUrl String? @map("linkedin_url") @db.Text
+
+  /// Sharda University profile URL.
+  shardaProfileUrl String? @map("sharda_profile_url") @db.Text
+
+  /// Additional social or academic profile URL.
+  otherUrl String? @map("other_url") @db.Text
+
   /// Timestamp when the record was created.
   createdAt DateTime @default(now()) @map("created_at")
 

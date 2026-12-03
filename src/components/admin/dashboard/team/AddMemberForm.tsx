@@ -3,12 +3,23 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createTeamMember } from "@/lib/api/team.api";
 import StringListField, { mergeListItems } from "./StringListField";
-import { TEAM_CATEGORY_OPTIONS } from "./team.data";
+import {
+  TEAM_CATEGORY_OPTIONS,
+  TEAM_SOCIAL_LINK_FIELDS,
+  validateOptionalTeamUrl,
+  type TeamSocialLinkKey,
+} from "./team.data";
 import type {
   AddMemberFormProps,
   TeamCategory,
   TeamMemberRecord,
 } from "./types";
+
+const INITIAL_SOCIAL_LINKS: Record<TeamSocialLinkKey, string> = {
+  linkedinUrl: "",
+  shardaProfileUrl: "",
+  otherUrl: "",
+};
 
 /**
  * AddMemberForm Component
@@ -25,6 +36,7 @@ import type {
  * - specializations (optional Json? string array)
  * - certifications (optional Json? string array)
  * - areaOfInterest (optional String? @db.Text)
+ * - linkedinUrl, shardaProfileUrl, otherUrl (optional URL String? @db.Text)
  * - image (optional photo file persisted as S3 `imageKey`)
  *
  * `id`, `createdAt`, and `updatedAt` are auto-generated on the backend.
@@ -42,6 +54,9 @@ export default function AddMemberForm({
   const [qualification, setQualification] = useState("");
   const [areaOfInterest, setAreaOfInterest] = useState("");
   const [about, setAbout] = useState("");
+  const [socialLinks, setSocialLinks] = useState<
+    Record<TeamSocialLinkKey, string>
+  >(INITIAL_SOCIAL_LINKS);
 
   const [specializations, setSpecializations] = useState<string[]>([]);
   const [specializationDraft, setSpecializationDraft] = useState("");
@@ -101,6 +116,7 @@ export default function AddMemberForm({
     setQualification("");
     setAreaOfInterest("");
     setAbout("");
+    setSocialLinks(INITIAL_SOCIAL_LINKS);
     setSpecializations([]);
     setSpecializationDraft("");
     setCertifications([]);
@@ -123,6 +139,17 @@ export default function AddMemberForm({
     if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       setErrorMsg("Please enter a valid email address.");
       return;
+    }
+
+    for (const field of TEAM_SOCIAL_LINK_FIELDS) {
+      const urlError = validateOptionalTeamUrl(
+        socialLinks[field.key],
+        field.label
+      );
+      if (urlError) {
+        setErrorMsg(urlError);
+        return;
+      }
     }
 
     // Merge any pending un-committed text in tag inputs so users never lose typed entries on submit
@@ -149,6 +176,12 @@ export default function AddMemberForm({
       payload.append("areaOfInterest", areaOfInterest.trim());
     }
     if (about.trim()) payload.append("about", about.trim());
+    for (const field of TEAM_SOCIAL_LINK_FIELDS) {
+      const trimmedUrl = socialLinks[field.key].trim();
+      if (trimmedUrl) {
+        payload.append(field.key, trimmedUrl);
+      }
+    }
     if (finalSpecializations.length > 0) {
       payload.append("specializations", JSON.stringify(finalSpecializations));
     }
@@ -368,6 +401,30 @@ export default function AddMemberForm({
           />
         </div>
 
+        {/* Social & Academic Profile Links */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {TEAM_SOCIAL_LINK_FIELDS.map((field) => (
+            <div key={field.key}>
+              <label htmlFor={`team-${field.key}`} className={labelClass}>
+                {field.label}
+              </label>
+              <input
+                id={`team-${field.key}`}
+                type="url"
+                value={socialLinks[field.key]}
+                onChange={(e) =>
+                  setSocialLinks((prev) => ({
+                    ...prev,
+                    [field.key]: e.target.value,
+                  }))
+                }
+                placeholder={field.placeholder}
+                className={inputClass}
+              />
+            </div>
+          ))}
+        </div>
+
         {/* Specializations & Certifications (Json? string arrays) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <StringListField
@@ -436,7 +493,7 @@ export default function AddMemberForm({
                 Click to upload member photo
               </span>
               <span className="text-[10px] text-zinc-400 mt-0.5">
-                PNG, JPG, WebP, GIF supported (max 5 MB)
+                PNG, JPG, WebP, GIF supported (max 20 MB)
               </span>
               <input
                 id="team-image"

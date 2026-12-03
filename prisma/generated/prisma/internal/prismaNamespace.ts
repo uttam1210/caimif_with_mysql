@@ -1947,6 +1947,9 @@ export const TeamScalarFieldEnum = {
   specializations: 'specializations',
   certifications: 'certifications',
   areaOfInterest: 'areaOfInterest',
+  linkedinUrl: 'linkedinUrl',
+  shardaProfileUrl: 'shardaProfileUrl',
+  otherUrl: 'otherUrl',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -2238,7 +2241,10 @@ export const TeamOrderByRelevanceFieldEnum = {
   department: 'department',
   email: 'email',
   qualification: 'qualification',
-  areaOfInterest: 'areaOfInterest'
+  areaOfInterest: 'areaOfInterest',
+  linkedinUrl: 'linkedinUrl',
+  shardaProfileUrl: 'shardaProfileUrl',
+  otherUrl: 'otherUrl'
 } as const
 
 export type TeamOrderByRelevanceFieldEnum = (typeof TeamOrderByRelevanceFieldEnum)[keyof typeof TeamOrderByRelevanceFieldEnum]
