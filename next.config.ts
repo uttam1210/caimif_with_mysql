@@ -33,12 +33,14 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns,
   },
+  // This application has no `use cache` boundaries. Avoid retaining server cache
+  // entries and preloading every route module on small EC instances.
+  cacheComponents: false,
   experimental: {
     agentFeedback: true,
     proxyClientMaxBodySize: "105mb",
+    preloadEntriesOnStart: false,
   },
-  cacheComponents: true,
-  partialPrefetching: true,
   turbopack: {
     rules: {
       "*.css": {

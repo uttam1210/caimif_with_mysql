@@ -2,9 +2,9 @@ import { randomUUID } from "crypto";
 import fs from "fs/promises";
 import os from "os";
 import path from "path";
-import { Readable } from "stream";
 import multer, { MulterError } from "multer";
 import type { NextRequest } from "next/server";
+import { createStreamBackedRequest } from "@/server/middlewares/requestBodyStream";
 import { ValidationError } from "@/server/utils/errors/AppError";
 
 export const MAX_EXCEL_UPLOAD_BYTES = 100 * 1024 * 1024; // 100 MB
@@ -35,9 +35,7 @@ export interface ParsedExcelUpload {
   fileType: SpreadsheetFileType;
 }
 
-interface MulterDiskRequest extends Readable {
-  headers: Record<string, string>;
-  method: string;
+interface MulterDiskRequest {
   file?: Express.Multer.File;
 }
 
@@ -185,19 +183,12 @@ export async function parseExcelUploadWithMulter(
     throw new ValidationError("Request must use multipart/form-data.");
   }
 
-  const bodyBuffer = Buffer.from(await request.arrayBuffer());
-  const headers: Record<string, string> = {};
-  request.headers.forEach((value, key) => {
-    headers[key.toLowerCase()] = value;
-  });
-
-  if (!headers["content-length"] && !headers["transfer-encoding"]) {
-    headers["content-length"] = String(bodyBuffer.byteLength);
-  }
-
-  const nodeStream = Readable.from(bodyBuffer) as MulterDiskRequest;
-  nodeStream.headers = headers;
-  nodeStream.method = request.method;
+  // Multer writes directly to disk while the request arrives; this avoids an extra
+  // 100 MB in-memory copy before ExcelJS starts parsing the temporary file.
+  const nodeStream = createStreamBackedRequest(
+    request,
+    MAX_EXCEL_UPLOAD_BYTES
+  ) as MulterDiskRequest;
 
   await new Promise<void>((resolve, reject) => {
     parseSingleExcelFile(

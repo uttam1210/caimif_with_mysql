@@ -10,7 +10,9 @@ import type {
 } from "./excelWorkbookParser";
 
 const IMPORT_SESSION_TTL_MS = 30 * 60 * 1000; // 30 minutes
-const MAX_ACTIVE_IMPORT_SESSIONS = 100;
+const MAX_ACTIVE_IMPORT_SESSIONS = 20;
+const MAX_IMPORT_SESSION_BYTES = 2 * 1024 * 1024;
+const MAX_RETAINED_IMPORT_BYTES = 10 * 1024 * 1024;
 
 export type BulkImportDomain =
   | "patent"
@@ -34,10 +36,12 @@ export interface BulkImportSession {
   expiresAt: number;
   inFlight: boolean;
   consumed: boolean;
+  estimatedSizeBytes: number;
 }
 
 const globalForBulkImport = globalThis as unknown as {
   caimifBulkImportSessions?: Map<string, BulkImportSession>;
+  caimifBulkImportExpiryTimer?: ReturnType<typeof setTimeout>;
 };
 
 function getSessionMap(): Map<string, BulkImportSession> {
@@ -55,6 +59,53 @@ function purgeExpiredSessions(): void {
       map.delete(key);
     }
   }
+}
+
+function estimateSessionSizeBytes(
+  columns: ParsedExcelColumn[],
+  rows: ParsedExcelRow[]
+): number {
+  // The parsed cell objects are the retained payload. JSON byte length gives a
+  // conservative, deterministic admission limit without retaining another copy.
+  return Buffer.byteLength(JSON.stringify({ columns, rows }), "utf8");
+}
+
+function getRetainedSessionBytes(map: Map<string, BulkImportSession>): number {
+  return Array.from(map.values()).reduce(
+    (total, session) => total + session.estimatedSizeBytes,
+    0
+  );
+}
+
+function evictCompletedSessionForCapacity(
+  map: Map<string, BulkImportSession>
+): boolean {
+  const evictable = Array.from(map.values())
+    .filter((session) => !session.inFlight)
+    .sort((a, b) => a.createdAt - b.createdAt)[0];
+
+  if (!evictable) return false;
+  map.delete(evictable.id);
+  return true;
+}
+
+function scheduleExpiryPurge(): void {
+  if (globalForBulkImport.caimifBulkImportExpiryTimer) {
+    clearTimeout(globalForBulkImport.caimifBulkImportExpiryTimer);
+  }
+
+  const sessions = getSessionMap();
+  const nearestExpiry = Math.min(...Array.from(sessions.values(), (session) => session.expiresAt));
+  if (!Number.isFinite(nearestExpiry)) return;
+
+  const delay = Math.max(0, nearestExpiry - Date.now());
+  const timer = setTimeout(() => {
+    globalForBulkImport.caimifBulkImportExpiryTimer = undefined;
+    purgeExpiredSessions();
+    scheduleExpiryPurge();
+  }, delay);
+  timer.unref();
+  globalForBulkImport.caimifBulkImportExpiryTimer = timer;
 }
 
 /**
@@ -75,10 +126,23 @@ export function createBulkImportSession(params: {
   purgeExpiredSessions();
   const map = getSessionMap();
 
-  if (map.size >= MAX_ACTIVE_IMPORT_SESSIONS) {
-    const oldestKey = map.keys().next().value;
-    if (oldestKey) {
-      map.delete(oldestKey);
+  const estimatedSizeBytes = estimateSessionSizeBytes(params.columns, params.rows);
+  if (estimatedSizeBytes > MAX_IMPORT_SESSION_BYTES) {
+    throw new ConflictError(
+      "The parsed spreadsheet is too large to keep for review. Please reduce its columns or rows and upload it again."
+    );
+  }
+
+  // Keep the review workflow in process for now, but cap its aggregate footprint.
+  // Never evict an import that is actively writing records to the database.
+  while (
+    map.size >= MAX_ACTIVE_IMPORT_SESSIONS ||
+    getRetainedSessionBytes(map) + estimatedSizeBytes > MAX_RETAINED_IMPORT_BYTES
+  ) {
+    if (!evictCompletedSessionForCapacity(map)) {
+      throw new ConflictError(
+        "The import review queue is at capacity. Please complete or retry an existing import before uploading another file."
+      );
     }
   }
 
@@ -98,9 +162,11 @@ export function createBulkImportSession(params: {
     expiresAt: now + IMPORT_SESSION_TTL_MS,
     inFlight: false,
     consumed: false,
+    estimatedSizeBytes,
   };
 
   map.set(session.id, session);
+  scheduleExpiryPurge();
   return session;
 }
 
@@ -164,6 +230,8 @@ export function completeBulkImportSession(sessionId: string): void {
     session.consumed = true;
     // Clear parsed row buffer promptly once persisted
     session.rows = [];
+    session.estimatedSizeBytes = 0;
+    scheduleExpiryPurge();
   }
 }
 

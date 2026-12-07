@@ -1,6 +1,6 @@
-import { Readable } from "stream";
 import multer, { MulterError } from "multer";
 import type { NextRequest } from "next/server";
+import { createStreamBackedRequest } from "@/server/middlewares/requestBodyStream";
 import { ValidationError } from "@/server/utils/errors/AppError";
 
 export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024; // 20 MB
@@ -23,9 +23,7 @@ export interface ParsedMultipartPayload {
   files: Record<string, Express.Multer.File>;
 }
 
-interface MulterAugmentedRequest extends Readable {
-  headers: Record<string, string>;
-  method: string;
+interface MulterAugmentedRequest {
   body?: Record<string, unknown>;
   files?: Express.Multer.File[];
 }
@@ -78,20 +76,11 @@ export async function parseMultipartWithMulter(
     throw new ValidationError("Request must use multipart/form-data.");
   }
 
-  // Buffer request body so Multer/type-is always receives an explicit content-length
-  const bodyBuffer = Buffer.from(await request.arrayBuffer());
-  const headers: Record<string, string> = {};
-  request.headers.forEach((value, key) => {
-    headers[key.toLowerCase()] = value;
-  });
-
-  if (!headers["content-length"] && !headers["transfer-encoding"]) {
-    headers["content-length"] = String(bodyBuffer.byteLength);
-  }
-
-  const nodeStream = Readable.from(bodyBuffer) as MulterAugmentedRequest;
-  nodeStream.headers = headers;
-  nodeStream.method = request.method;
+  // Stream rather than materialize the complete multipart body before Multer handles it.
+  const nodeStream = createStreamBackedRequest(
+    request,
+    MAX_UPLOAD_BYTES * 10
+  ) as MulterAugmentedRequest;
 
   await new Promise<void>((resolve, reject) => {
     parseAnyFields(
