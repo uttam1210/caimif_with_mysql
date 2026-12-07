@@ -8,7 +8,7 @@ interface ExcelUploadStepProps {
   onUploadFile: (file: File) => Promise<void> | void;
 }
 
-const MAX_CLIENT_BYTES = 100 * 1024 * 1024; // 100 MB
+const MAX_CLIENT_BYTES = 15 * 1024 * 1024; // 15 MB
 
 /**
  * Step 1: Handles `.xlsx` and `.csv` file selection, client-side guard validation,
@@ -53,7 +53,7 @@ export default function ExcelUploadStep({
 
     if (file.size > MAX_CLIENT_BYTES) {
       setSelectedFile(null);
-      setClientError("The selected file exceeds the 100 MB maximum upload limit.");
+      setClientError("The selected file exceeds the 15 MB maximum upload limit.");
       return;
     }
 
@@ -78,7 +78,7 @@ export default function ExcelUploadStep({
           Upload Patent Spreadsheet
         </h2>
         <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-          Upload an Excel (.xlsx) or CSV (.csv) file up to 100 MB. Data will be parsed using ExcelJS so you can map columns dynamically.
+          Upload an Excel (.xlsx) or CSV (.csv) file up to 15 MB. Data will be parsed using ExcelJS so you can map columns dynamically.
         </p>
       </div>
 
@@ -121,7 +121,7 @@ export default function ExcelUploadStep({
                     ? `${(selectedFile.size / (1024 * 1024)).toFixed(2)} MB`
                     : `${(selectedFile.size / 1024).toFixed(1)} KB`
                 } selected`
-              : "Supports .xlsx and .csv spreadsheets (max 100 MB) · Temporary file removed automatically after parsing"}
+              : "Supports .xlsx and .csv spreadsheets (max 15 MB) · Temporary file removed automatically after parsing"}
           </span>
 
           <input

@@ -7,7 +7,7 @@ import type { NextRequest } from "next/server";
 import { createStreamBackedRequest } from "@/server/middlewares/requestBodyStream";
 import { ValidationError } from "@/server/utils/errors/AppError";
 
-export const MAX_EXCEL_UPLOAD_BYTES = 100 * 1024 * 1024; // 100 MB
+export const MAX_EXCEL_UPLOAD_BYTES = 15 * 1024 * 1024; // 15 MB
 
 export type SpreadsheetFileType = "xlsx" | "csv";
 
@@ -172,7 +172,7 @@ export async function cleanupTempExcelFile(
 
 /**
  * Streams a `multipart/form-data` `.xlsx` or `.csv` upload through Multer `diskStorage` into an
- * isolated temporary file on disk, validates file presence, extension, MIME type, size (<= 100 MB),
+ * isolated temporary file on disk, validates file presence, extension, MIME type, size (<= 15 MB),
  * and content signature, and cleans up partial files on validation failure.
  */
 export async function parseExcelUploadWithMulter(
@@ -184,7 +184,7 @@ export async function parseExcelUploadWithMulter(
   }
 
   // Multer writes directly to disk while the request arrives; this avoids an extra
-  // 100 MB in-memory copy before ExcelJS starts parsing the temporary file.
+  // an additional full-size in-memory copy before ExcelJS parses the temporary file.
   const nodeStream = createStreamBackedRequest(
     request,
     MAX_EXCEL_UPLOAD_BYTES
@@ -208,7 +208,7 @@ export async function parseExcelUploadWithMulter(
         if (error instanceof MulterError) {
           if (error.code === "LIMIT_FILE_SIZE") {
             reject(
-              new ValidationError("Uploaded file exceeds the 100 MB size limit.")
+              new ValidationError("Uploaded file exceeds the 15 MB size limit.")
             );
             return;
           }
